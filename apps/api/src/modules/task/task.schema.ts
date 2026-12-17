@@ -19,3 +19,12 @@ export const updateTaskStatusSchema = z.object({
 export const updateTaskAssigneeSchema = z.object({
   assigneeId: z.string().uuid("L'identifiant du membre est invalide.").nullable(),
 });
+
+export const updateTaskSchema = z
+  .object({
+    title: z.string().min(2).max(200).optional(),
+    dueDate: z.string().datetime().nullable().optional(),
+  })
+  .refine((data) => data.title !== undefined || data.dueDate !== undefined, {
+    message: 'Fournis au moins un champ à modifier : title ou dueDate.',
+  });
