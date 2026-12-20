@@ -198,6 +198,21 @@ describe('routes API', () => {
     });
   });
 
+  describe('pannes et requêtes malformées', () => {
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    it('GET /auth/me répond 500 quand la base est indisponible, sans faire tomber le serveur', async () => {
+      testState.prisma.user.findUnique.mockRejectedValue(new Error('base indisponible'));
+
+      const response = await request.get('/auth/me').set('Authorization', authHeader());
+
+      expect(response.status).toBe(500);
+      expect(response.body).toEqual({ error: 'Une erreur interne est survenue.' });
+    });
+  });
+
   describe('GET /projects/:id', () => {
     it('renvoie le projet appartenant à l’utilisateur', async () => {
       testState.prisma.project.findFirst.mockResolvedValue({
