@@ -134,7 +134,7 @@ export function ProjectPage() {
               <Button
                 type="submit"
                 disabled={isSaved || isSaving}
-                className="bg-accent hover:bg-accent-hover text-black font-bold px-6 py-2.5 rounded-xl flex items-center gap-2 self-start shadow-sm"
+                className="self-start rounded-xl px-6 py-2.5 shadow-sm"
               >
                 {isSaved ? <Check size={16} strokeWidth={2.5} /> : <Save size={16} />}
                 {isSaving ? 'Enregistrement...' : isSaved ? 'Enregistré' : 'Enregistrer'}

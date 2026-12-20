@@ -116,11 +116,7 @@ export function SidebarContent({ onNavigate }) {
         <div className="space-y-3 rounded-2xl bg-dark p-5 text-white">
           <p className="text-[11px] text-gray-400">Besoin d'un éclairage ?</p>
           <p className="text-sm font-extrabold leading-snug">Demande à ton copilote.</p>
-          <Button
-            onClick={handleOpenChat}
-            type="button"
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-2.5 text-xs font-bold text-black hover:bg-accent-hover"
-          >
+          <Button onClick={handleOpenChat} className="w-full rounded-xl py-2.5 text-xs">
             <MessageCircle size={15} /> Discuter
           </Button>
         </div>

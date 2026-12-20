@@ -235,28 +235,28 @@ export function DashboardPage() {
               {nextAction && !isActionDone && (
                 <div className="mt-8 space-y-2">
                   <Button
-                    type="button"
                     onClick={() => navigate('/organization?filter=todo')}
-                    className="w-full font-bold py-3.5 rounded-2xl flex items-center justify-center gap-2 shadow-sm bg-dark hover:bg-dark-soft text-white"
+                    className="w-full rounded-2xl py-3.5 shadow-sm"
+                    variant="dark"
                   >
                     Voir les actions à traiter <ChevronRight size={18} />
                   </Button>
                   {nextAction.kind === 'SIGNAL' && (
                     <Button
-                      type="button"
                       disabled={isUpdating}
                       onClick={handleRefineWithAI}
-                      className="w-full font-bold py-2.5 rounded-xl flex items-center justify-center gap-2 bg-white/80 hover:bg-white text-gray-900 disabled:opacity-60"
+                      className="w-full rounded-xl py-2.5"
+                      variant="light"
                     >
                       <Sparkles size={16} />
                       Affiner avec l'IA
                     </Button>
                   )}
                   <Button
-                    type="button"
                     disabled={isUpdating}
                     onClick={handleMarkDone}
-                    className="w-full font-bold py-2.5 rounded-xl flex items-center justify-center gap-2 bg-white/80 hover:bg-white text-gray-900 disabled:opacity-60"
+                    className="w-full rounded-xl py-2.5"
+                    variant="light"
                   >
                     <Check size={16} strokeWidth={3} />
                     Marquer comme fait
