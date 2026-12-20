@@ -3,20 +3,14 @@ import { useSearchParams } from 'react-router-dom';
 import { AppSidebar } from '../../components/layout/AppSidebar.jsx';
 import { AppHeader } from '../../components/layout/AppHeader.jsx';
 import { Card } from '../../components/ui/Card';
-import { Field, FormDialog } from '../../components/ui/FormDialog.jsx';
-import { inputClass } from '../../components/ui/formStyles.js';
+import { TaskCard } from '../../components/tasks/TaskCard.jsx';
+import { TaskDialog } from '../../components/tasks/TaskDialog.jsx';
 import { useProject } from '../../context/ProjectContext.jsx';
 import { api, getApiErrorMessage } from '../../services/api.js';
-import { initialsOf } from '../../utils/format.js';
-import { isPastDay } from '../../utils/dates.js';
-import { Plus, Calendar, Check } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 const FILTER_BY_PARAM = { todo: 'À faire', done: 'Terminé' };
 const PARAM_BY_FILTER = { 'À faire': 'todo', Terminé: 'done' };
-
-function isOverdue(task) {
-  return task.status === 'A_FAIRE' && isPastDay(task.dueDate);
-}
 
 export function OrganizationPage() {
   const { currentProjectId } = useProject();
@@ -26,10 +20,8 @@ export function OrganizationPage() {
   const [tasks, setTasks] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
-  const [isTaskDialogOpen, setIsTaskDialogOpen] = useState(false);
-  const [taskTitle, setTaskTitle] = useState('');
-  const [taskDueDate, setTaskDueDate] = useState('');
-  const [taskAssigneeId, setTaskAssigneeId] = useState('');
+  // `null` : fenêtre fermée ; `{ task }` : modification ; `{ task: null }` : création.
+  const [taskDialog, setTaskDialog] = useState(null);
   const [members, setMembers] = useState([]);
 
   const loadTasks = useCallback(async () => {
@@ -58,19 +50,6 @@ export function OrganizationPage() {
     setSearchParams(nextParam ? { filter: nextParam } : {}, { replace: true });
   }
 
-  async function handleTaskSubmit() {
-    await api.post('/tasks', {
-      projectId: currentProjectId,
-      title: taskTitle.trim(),
-      dueDate: taskDueDate ? new Date(taskDueDate).toISOString() : undefined,
-      assigneeId: taskAssigneeId || undefined,
-    });
-    setTaskTitle('');
-    setTaskDueDate('');
-    setTaskAssigneeId('');
-    await loadTasks();
-  }
-
   async function toggleStatus(task) {
     const nextStatus = task.status === 'FAIT' ? 'A_FAIRE' : 'FAIT';
     try {
@@ -90,70 +69,26 @@ export function OrganizationPage() {
     }
   }
 
+  async function deleteTask(task) {
+    if (!window.confirm(`Supprimer la tâche « ${task.title} » ?`)) return;
+    try {
+      await api.delete(`/tasks/${task.id}`);
+      await loadTasks();
+    } catch (deleteError) {
+      setError(getApiErrorMessage(deleteError));
+    }
+  }
+
+  const taskCardProps = {
+    members,
+    onToggle: toggleStatus,
+    onAssign: assignTask,
+    onEdit: (task) => setTaskDialog({ task }),
+    onDelete: deleteTask,
+  };
+
   const todoTasks = tasks.filter((task) => task.status === 'A_FAIRE');
   const doneTasks = tasks.filter((task) => task.status === 'FAIT');
-
-  function TaskCard({ task }) {
-    return (
-      <div className="space-y-3 rounded-2xl bg-bg-light p-4">
-        <div className="flex items-start justify-between gap-2">
-          <p
-            className={`text-xs font-bold leading-snug ${task.status === 'FAIT' ? 'text-gray-400 line-through' : 'text-gray-900'}`}
-          >
-            {task.title}
-          </p>
-          <button
-            aria-label={task.status === 'FAIT' ? 'Remettre à faire' : 'Marquer comme fait'}
-            className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border ${
-              task.status === 'FAIT'
-                ? 'border-success bg-success text-white'
-                : 'border-gray-300 text-transparent hover:border-primary'
-            }`}
-            onClick={() => toggleStatus(task)}
-            type="button"
-          >
-            <Check size={12} strokeWidth={3} />
-          </button>
-        </div>
-        {task.dueDate && (
-          <div
-            className={`flex items-center gap-1.5 text-[10px] font-medium ${isOverdue(task) ? 'text-danger' : 'text-gray-400'}`}
-          >
-            <Calendar size={12} />
-            <span>
-              {isOverdue(task) ? 'En retard · ' : ''}
-              {new Date(task.dueDate).toLocaleDateString('fr-FR')}
-            </span>
-          </div>
-        )}
-        {members.length > 0 && (
-          <div className="flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${
-                task.assignee ? 'bg-primary text-white' : 'bg-gray-200 text-gray-400'
-              }`}
-            >
-              {task.assignee ? initialsOf(task.assignee.name) : '–'}
-            </span>
-            <select
-              aria-label={`Assigner « ${task.title} »`}
-              className="min-w-0 flex-1 rounded-md border border-gray-200 bg-white px-2 py-1 text-[10px] text-gray-600"
-              onChange={(event) => assignTask(task, event.target.value)}
-              value={task.assigneeId ?? ''}
-            >
-              <option value="">Non assignée</option>
-              {members.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-bg-light flex text-gray-900 font-sans p-4 md:p-6">
@@ -176,7 +111,7 @@ export function OrganizationPage() {
               </p>
             </div>
             <button
-              onClick={() => setIsTaskDialogOpen(true)}
+              onClick={() => setTaskDialog({ task: null })}
               className="flex items-center gap-2 self-start rounded-full bg-warning px-5 py-2.5 font-bold text-black shadow-sm transition-colors hover:bg-warning-hover"
               type="button"
             >
@@ -225,7 +160,7 @@ export function OrganizationPage() {
                     <p className="text-xs text-gray-400">Aucune tâche en attente.</p>
                   )}
                   {todoTasks.map((task) => (
-                    <TaskCard key={task.id} task={task} />
+                    <TaskCard key={task.id} task={task} {...taskCardProps} />
                   ))}
                 </Card>
               )}
@@ -242,7 +177,7 @@ export function OrganizationPage() {
                     <p className="text-xs text-gray-400">Rien de terminé pour l'instant.</p>
                   )}
                   {doneTasks.map((task) => (
-                    <TaskCard key={task.id} task={task} />
+                    <TaskCard key={task.id} task={task} {...taskCardProps} />
                   ))}
                 </Card>
               )}
@@ -250,52 +185,15 @@ export function OrganizationPage() {
           )}
         </main>
       </div>
-      <FormDialog
-        description="Ajoute une priorité à la liste « À faire »."
-        onOpenChange={setIsTaskDialogOpen}
-        onSubmit={handleTaskSubmit}
-        open={isTaskDialogOpen}
-        submitLabel="Ajouter la tâche"
-        title="Nouvelle tâche"
-      >
-        <Field label="Intitulé">
-          <input
-            autoFocus
-            className={inputClass}
-            maxLength={120}
-            onChange={(event) => setTaskTitle(event.target.value)}
-            placeholder="Ex. Préparer la campagne de lancement"
-            required
-            value={taskTitle}
-          />
-        </Field>
-
-        <Field label="Échéance">
-          <input
-            className={inputClass}
-            onChange={(event) => setTaskDueDate(event.target.value)}
-            type="date"
-            value={taskDueDate}
-          />
-        </Field>
-
-        {members.length > 0 && (
-          <Field label="Assignée à (optionnel)">
-            <select
-              className={inputClass}
-              onChange={(event) => setTaskAssigneeId(event.target.value)}
-              value={taskAssigneeId}
-            >
-              <option value="">Non assignée</option>
-              {members.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-        )}
-      </FormDialog>
+      {taskDialog && (
+        <TaskDialog
+          members={members}
+          onClose={() => setTaskDialog(null)}
+          onSaved={loadTasks}
+          projectId={currentProjectId}
+          task={taskDialog.task}
+        />
+      )}
     </div>
   );
 }
