@@ -15,7 +15,8 @@
     "lint": "npm run lint --workspace=apps/web && npm run lint --workspace=apps/api",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky || true"
+    "prepare": "husky || true",
+    "test": "npm run test --workspace=apps/api && npm run test --workspace=apps/web"
   },
   "lint-staged": {
     "{apps/web,src}/**/*.{js,jsx}": [
