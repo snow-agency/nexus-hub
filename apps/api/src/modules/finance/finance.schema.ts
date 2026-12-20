@@ -21,6 +21,7 @@ export const createTransactionSchema = z.object({
     .number()
     .positive('Le montant doit être un nombre positif.')
     .max(MAX_AMOUNT, MAX_AMOUNT_MESSAGE),
+  label: z.string().trim().max(120, 'Le libellé ne peut pas dépasser 120 caractères.').optional(),
   category: z
     .enum(TRANSACTION_CATEGORIES, {
       message: `La catégorie doit être l'une de : ${TRANSACTION_CATEGORIES.join(', ')}.`,

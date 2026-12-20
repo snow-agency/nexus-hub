@@ -7,7 +7,7 @@ import { AppHeader } from '../../components/layout/AppHeader.jsx';
 import { useProject } from '../../context/ProjectContext.jsx';
 import { api, getApiErrorMessage } from '../../services/api.js';
 import { formatAmount } from '../../utils/format.js';
-import { Plus } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 
 const CATEGORY_LABELS = {
   MARKETING: 'Marketing',
@@ -48,6 +48,7 @@ export function FinancePage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [type, setType] = useState('DEPENSE');
   const [category, setCategory] = useState('AUTRE');
+  const [label, setLabel] = useState('');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayISODate());
 
@@ -76,15 +77,29 @@ export function FinancePage() {
     await api.post('/finance', {
       projectId: currentProjectId,
       type,
+      label: label.trim() || undefined,
       amount: Number(amount),
       category,
       date: new Date(date).toISOString(),
     });
+    setLabel('');
     setAmount('');
     setType('DEPENSE');
     setCategory('AUTRE');
     setDate(todayISODate());
     await loadData();
+  }
+
+  async function handleDelete(operation) {
+    const name = operation.label ?? CATEGORY_LABELS[operation.category] ?? 'Autre';
+    if (!window.confirm(`Supprimer l'opération « ${name} » ?`)) return;
+    setError('');
+    try {
+      await api.delete(`/finance/${operation.id}`);
+      await loadData();
+    } catch (deleteError) {
+      setError(getApiErrorMessage(deleteError));
+    }
   }
 
   const transactions = summary?.transactions ?? EMPTY_TRANSACTIONS;
@@ -243,25 +258,36 @@ export function FinancePage() {
                 </p>
               ) : (
                 <div className="divide-y divide-gray-100 max-h-[320px] overflow-y-auto">
-                  {transactions.map((operation) => (
-                    <div
-                      key={operation.id}
-                      className="flex items-center justify-between gap-3 py-3.5 text-xs"
-                    >
-                      <span className="font-medium text-gray-400">
-                        {new Date(operation.date).toLocaleDateString('fr-FR')}
-                      </span>
-                      <span className="font-medium text-gray-400">
-                        {CATEGORY_LABELS[operation.category] ?? operation.category ?? 'Autre'}
-                      </span>
-                      <span
-                        className={`font-extrabold ${operation.type === 'REVENU' ? 'text-success' : 'text-gray-900'}`}
-                      >
-                        {operation.type === 'REVENU' ? '+' : '−'} {formatAmount(operation.amount)}{' '}
-                        FCFA
-                      </span>
-                    </div>
-                  ))}
+                  {transactions.map((operation) => {
+                    const category = CATEGORY_LABELS[operation.category] ?? 'Autre';
+                    return (
+                      <div key={operation.id} className="flex items-center gap-3 py-3 text-xs">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold text-gray-900">
+                            {operation.label ?? category}
+                          </p>
+                          <p className="mt-0.5 text-gray-500">
+                            {new Date(operation.date).toLocaleDateString('fr-FR')}
+                            {operation.label && ` · ${category}`}
+                          </p>
+                        </div>
+                        <span
+                          className={`whitespace-nowrap font-extrabold ${operation.type === 'REVENU' ? 'text-success' : 'text-gray-900'}`}
+                        >
+                          {operation.type === 'REVENU' ? '+' : '−'} {formatAmount(operation.amount)}{' '}
+                          FCFA
+                        </span>
+                        <button
+                          aria-label={`Supprimer ${operation.label ?? category}`}
+                          className="rounded-full p-2 text-gray-500 hover:bg-gray-100 hover:text-danger"
+                          onClick={() => handleDelete(operation)}
+                          type="button"
+                        >
+                          <Trash2 aria-hidden="true" size={14} />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </Card>
@@ -323,6 +349,15 @@ export function FinancePage() {
           </Field>
         </div>
 
+        <Field label="Libellé (optionnel)">
+          <input
+            className={inputClass}
+            maxLength={120}
+            onChange={(event) => setLabel(event.target.value)}
+            placeholder="Ex. Achat d'emballages"
+            value={label}
+          />
+        </Field>
         <Field label="Date">
           <input
             className={inputClass}
