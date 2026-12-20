@@ -17,7 +17,7 @@ npm install
 Run the frontend with `npm run dev:frontend`. Run both workspaces with `npm run dev`.
 The API also requires an `apps/api/.env` file based on `apps/api/.env.example`.
 
-Run the production build with `npm run build` and lint both workspaces with `npm run lint`.
+Run the production build with `npm run build`, lint all the code (including `src`) with `npm run lint` and run every test with `npm test`. The CI (`.github/workflows/ci.yml`) runs these checks on each pull request, and applies the migrations to an empty database.
 
 ## Deployment (Vercel)
 

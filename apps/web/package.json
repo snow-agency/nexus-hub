@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "eslint .",
+    "lint": "cd ../.. && npm run lint:web",
     "test": "vitest run"
   },
   "dependencies": {

@@ -12,11 +12,12 @@
     "dev:backend": "npm run dev --workspace=apps/api",
     "dev": "concurrently -n FRONT,BACK -c blue,green \"npm:dev:frontend\" \"npm:dev:backend\"",
     "build": "npm run build --workspace=apps/api && npm run build --workspace=apps/web",
-    "lint": "npm run lint --workspace=apps/web && npm run lint --workspace=apps/api",
+    "lint": "npm run lint:web && npm run lint --workspace=apps/api",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky || true",
-    "test": "npm run test --workspace=apps/api && npm run test --workspace=apps/web"
+    "test": "npm run test --workspace=apps/api && npm run test --workspace=apps/web",
+    "lint:web": "eslint --config apps/web/eslint.config.js --max-warnings 0 src apps/web"
   },
   "lint-staged": {
     "{apps/web,src}/**/*.{js,jsx}": [
