@@ -1,3 +1,5 @@
+import { startOfToday } from '../../shared/dates.js';
+
 const MONTH_LABELS = [
   'Janv',
   'Févr',
@@ -57,7 +59,8 @@ export function computeKpis(
 ) {
   const done = tasks.filter((task) => task.status === 'FAIT').length;
   const open = tasks.filter((task) => task.status === 'A_FAIRE');
-  const overdueTasks = open.filter((task) => task.dueDate !== null && task.dueDate < now).length;
+  const today = startOfToday(now);
+  const overdueTasks = open.filter((task) => task.dueDate !== null && task.dueDate < today).length;
 
   const totalRevenus = transactions
     .filter((transaction) => transaction.type === 'REVENU')

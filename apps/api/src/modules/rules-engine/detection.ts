@@ -11,12 +11,3 @@ export function detectBudgetSignal(
   if (budgetTotal > 0 && totalDepenses >= budgetTotal * BUDGET_THRESHOLD) return 'BUDGET_SEUIL';
   return null;
 }
-
-export function hasOverdueTasks(
-  tasks: Array<{ status: string; dueDate: Date | null }>,
-  now: Date,
-): boolean {
-  return tasks.some(
-    (task) => task.status === 'A_FAIRE' && task.dueDate !== null && task.dueDate < now,
-  );
-}

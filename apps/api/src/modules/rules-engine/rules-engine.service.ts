@@ -1,5 +1,6 @@
 import type { Signal, SignalSeverity, SignalType } from '@prisma/client';
 import { prisma } from '../../db/prisma.js';
+import { startOfToday } from '../../shared/dates.js';
 import { detectBudgetSignal } from './detection.js';
 
 const SEVERITY: Record<SignalType, SignalSeverity> = {
@@ -17,7 +18,9 @@ async function detectActiveTypes(projectId: string, now: Date): Promise<SignalTy
       where: { projectId, type: 'DEPENSE' },
       _sum: { amount: true },
     }),
-    prisma.task.count({ where: { projectId, status: 'A_FAIRE', dueDate: { lt: now } } }),
+    prisma.task.count({
+      where: { projectId, status: 'A_FAIRE', dueDate: { lt: startOfToday(now) } },
+    }),
   ]);
 
   if (!project) return [];

@@ -5,6 +5,7 @@ import { AppHeader } from '../../components/layout/AppHeader.jsx';
 import { Card } from '../../components/ui/Card';
 import { useProject } from '../../context/ProjectContext.jsx';
 import { api, getApiErrorMessage } from '../../services/api.js';
+import { isPastDay, toDay } from '../../utils/dates.js';
 import {
   CalendarDays,
   ExternalLink,
@@ -66,16 +67,7 @@ function initialsOf(name) {
 
 function isDeadlineSoon(deadline) {
   if (!deadline) return false;
-  const diff = new Date(deadline).getTime() - Date.now();
-  return diff >= 0 && diff <= 14 * DAY_MS;
-}
-
-function isExpired(deadline) {
-  return Boolean(deadline) && new Date(deadline).getTime() < Date.now();
-}
-
-function toDateInput(value) {
-  return value ? new Date(value).toISOString().slice(0, 10) : '';
+  return !isPastDay(deadline) && new Date(deadline).getTime() - Date.now() <= 14 * DAY_MS;
 }
 
 const EMPTY_CONTACT = {
@@ -223,7 +215,7 @@ export default function NetworkPage() {
             description: opportunity.description ?? '',
             kind: opportunity.kind,
             status: opportunity.status,
-            deadline: toDateInput(opportunity.deadline),
+            deadline: toDay(opportunity.deadline),
             url: opportunity.url ?? '',
           }
         : EMPTY_OPPORTUNITY,
@@ -511,7 +503,7 @@ export default function NetworkPage() {
                 {visibleOpportunities.map((opportunity) => {
                   const soon = isDeadlineSoon(opportunity.deadline);
                   const expired =
-                    isExpired(opportunity.deadline) &&
+                    isPastDay(opportunity.deadline) &&
                     ['A_EXPLORER', 'EN_COURS'].includes(opportunity.status);
 
                   return (

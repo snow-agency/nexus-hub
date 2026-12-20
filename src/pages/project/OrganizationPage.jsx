@@ -6,6 +6,7 @@ import { AppHeader } from '../../components/layout/AppHeader.jsx';
 import { Card } from '../../components/ui/Card';
 import { useProject } from '../../context/ProjectContext.jsx';
 import { api, getApiErrorMessage } from '../../services/api.js';
+import { isPastDay } from '../../utils/dates.js';
 import { Plus, Calendar, Check, X } from 'lucide-react';
 
 const FILTER_BY_PARAM = { todo: 'À faire', done: 'Terminé' };
@@ -22,7 +23,7 @@ function initialsOf(name) {
 }
 
 function isOverdue(task) {
-  return task.status === 'A_FAIRE' && task.dueDate && new Date(task.dueDate) < new Date();
+  return task.status === 'A_FAIRE' && isPastDay(task.dueDate);
 }
 
 export function OrganizationPage() {
