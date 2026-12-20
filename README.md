@@ -29,5 +29,6 @@ The frontend and the API are deployed as two separate Vercel projects from the s
 
 - `DATABASE_URL`: the Supabase pooler URL in "Transaction" mode (port 6543, see `apps/api/.env.example`).
 - `JWT_SECRET`: a long random string.
+- `CORS_ORIGINS`: the public URL of the frontend (comma-separated if there are several). **Required in production**: the API refuses to start without it.
 
 Check the deployment with `GET <api-url>/health`, which must answer `{"status":"ok"}`. Database migrations are not run by Vercel: run `npx prisma migrate deploy` from `apps/api` on your machine, with `DATABASE_URL` pointing to the production database.
