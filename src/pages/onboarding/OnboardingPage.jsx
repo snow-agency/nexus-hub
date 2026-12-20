@@ -14,7 +14,7 @@ const STAGES = [
 export default function OnboardingPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { refreshProjects } = useProject();
+  const { refreshProjects, setCurrentProjectId } = useProject();
 
   const [name, setName] = useState('');
   const [sector, setSector] = useState('');
@@ -29,7 +29,8 @@ export default function OnboardingPage() {
     setIsLoading(true);
 
     try {
-      await api.post('/onboarding', { name, sector, country, stage });
+      const response = await api.post('/onboarding', { name, sector, country, stage });
+      setCurrentProjectId(response.data.id);
       await refreshProjects();
       navigate('/dashboard', { replace: true });
     } catch (submitError) {
