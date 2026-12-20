@@ -1,4 +1,4 @@
-import { NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useProject } from '../../context/ProjectContext.jsx';
 import { useChat } from '../../context/ChatContext.jsx';
@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LogOut,
   MessageCircle,
+  Plus,
   Target,
   TrendingUp,
   Users,
@@ -78,6 +79,13 @@ export function SidebarContent({ onNavigate }) {
               </span>
             </div>
           )}
+          <Link
+            className="inline-flex items-center gap-1 pt-2 text-xs font-semibold text-primary hover:underline"
+            onClick={onNavigate}
+            to="/onboarding"
+          >
+            <Plus aria-hidden="true" size={14} /> Nouveau projet
+          </Link>
         </div>
 
         <nav aria-label="Navigation principale" className="space-y-1 pt-2">

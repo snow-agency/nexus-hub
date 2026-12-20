@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MobileNav } from './MobileNav.jsx';
@@ -28,7 +28,8 @@ describe('MobileNav', () => {
   });
 
   it('donne accès aux huit espaces et signale la page courante', () => {
-    expect(screen.getAllByRole('link')).toHaveLength(8);
+    const nav = screen.getByRole('navigation');
+    expect(within(nav).getAllByRole('link')).toHaveLength(8);
     expect(screen.getByRole('link', { name: 'Finance' })).toHaveAttribute('aria-current', 'page');
   });
 
