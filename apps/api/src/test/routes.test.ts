@@ -148,6 +148,21 @@ describe('routes API', () => {
       expect(response.body.user.email).toBe('test@example.com');
     });
 
+    it('retrouve le compte quelle que soit la casse de l’email', async () => {
+      const passwordHash = await bcrypt.hash('motdepasse123', 4);
+      testState.prisma.user.findUnique.mockImplementation(async ({ where }) =>
+        where.email === 'test@example.com'
+          ? { id: 'user-1', email: where.email, name: 'Test', passwordHash }
+          : null,
+      );
+
+      const response = await request
+        .post('/auth/login')
+        .send({ email: 'Test@Example.com', password: 'motdepasse123' });
+
+      expect(response.status).toBe(200);
+    });
+
     it('refuse un utilisateur inconnu', async () => {
       const response = await request.post('/auth/login').send({
         email: 'inconnu@example.com',

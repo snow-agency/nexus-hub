@@ -7,7 +7,6 @@ import { CORS_ORIGINS } from './config/env.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import projectRoutes from './modules/project/project.routes.js';
 import { errorHandler } from './middlewares/error-handler.js';
-import { authLimiter } from './middlewares/rate-limit.js';
 import onboardingRoutes from './modules/onboarding/onboarding.routes.js';
 import taskRoutes from './modules/task/task.routes.js';
 import financeRoutes from './modules/finance/finance.routes.js';
@@ -34,7 +33,7 @@ app.get('/health', (_req, res) => {
   res.json({ status: 'ok' });
 });
 
-app.use('/auth', authLimiter, authRoutes);
+app.use('/auth', authRoutes);
 app.use('/projects', projectRoutes);
 app.use('/onboarding', onboardingRoutes);
 app.use('/tasks', taskRoutes);
