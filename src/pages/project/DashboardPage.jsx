@@ -28,6 +28,7 @@ function formatAmount(amount) {
 
 const SIGNAL_LABELS = {
   BUDGET_DEPASSE: 'Budget dépassé',
+  BUDGET_SEUIL: 'Budget bientôt épuisé',
   TACHE_RETARD: 'Tâche en retard',
 };
 

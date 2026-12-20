@@ -2,7 +2,14 @@ export function draftNextAction(signal: { type: string }): { title: string; reas
   if (signal.type === 'BUDGET_DEPASSE') {
     return {
       title: 'Revoir le budget du projet',
-      reason: 'Les dépenses atteignent ou dépassent 80 % du budget total.',
+      reason: 'Les dépenses dépassent le budget total.',
+    };
+  }
+
+  if (signal.type === 'BUDGET_SEUIL') {
+    return {
+      title: 'Surveiller le budget du projet',
+      reason: 'Les dépenses atteignent au moins 80 % du budget total.',
     };
   }
 

@@ -1,53 +1,54 @@
 import { Response } from 'express';
-import type { NextAction } from '@prisma/client';
+import type { NextAction, Signal } from '@prisma/client';
 import { prisma } from '../../db/prisma.js';
 import { AuthRequest } from '../../middlewares/auth.middleware.js';
 import { runDetection } from '../rules-engine/rules-engine.service.js';
 import { pickPrioritySignal } from '../rules-engine/arbitration.js';
 import { draftNextAction } from '../rules-engine/next-action.js';
+import { findSignalToAddress } from '../rules-engine/signal-actions.service.js';
 import { computeTaskProgress } from './progression.js';
 import { computeFinanceSummary } from '../finance/finance.utils.js';
 import { GUIDANCE, GUIDANCE_KINDS, pendingGuidanceKinds, type GuidanceKind } from './guidance.js';
 
 type NextActionView = NextAction & { kind: 'SIGNAL' | GuidanceKind };
 
-async function ensureNextAction(
-  projectId: string,
-  signal: { id: string; type: string } | null,
-): Promise<NextActionView | null> {
-  if (!signal) {
-    return null;
-  }
+/**
+ * Crée l'action si personne ne l'a fait entre-temps, puis la relit : les index uniques partiels de la
+ * base garantissent qu'une seule action est proposée, même avec des chargements simultanés.
+ */
+async function proposeOnce(
+  action: Pick<NextAction, 'projectId' | 'title' | 'reason'> &
+    Partial<Pick<NextAction, 'signalId' | 'impact'>>,
+): Promise<NextAction | null> {
+  await prisma.nextAction.createMany({ data: [action], skipDuplicates: true });
 
-  const existing = await prisma.nextAction.findMany({
-    where: { projectId, signalId: signal.id },
-    orderBy: { createdAt: 'desc' },
-  });
-
-  const proposed = existing.find((action) => action.status === 'PROPOSEE');
-
-  if (proposed) {
-    return { ...proposed, kind: 'SIGNAL' };
-  }
-
-  if (existing.length > 0) {
-    // Déjà traitée (faite ou ignorée) pour ce signal : on ne la repropose pas.
-    return null;
-  }
-
-  const draft = draftNextAction(signal);
-
-  const created = await prisma.nextAction.create({
-    data: {
-      projectId,
-      signalId: signal.id,
-      title: draft.title,
-      reason: draft.reason,
+  return prisma.nextAction.findFirst({
+    where: {
+      projectId: action.projectId,
       status: 'PROPOSEE',
+      ...(action.signalId
+        ? { signalId: action.signalId }
+        : { signalId: null, title: action.title }),
     },
   });
+}
 
-  return { ...created, kind: 'SIGNAL' };
+async function ensureSignalAction(
+  projectId: string,
+  signaux: Signal[],
+): Promise<NextActionView | null> {
+  const target = await findSignalToAddress(signaux);
+  if (!target) return null;
+
+  const action =
+    target.proposed ??
+    (await proposeOnce({
+      projectId,
+      signalId: target.signal.id,
+      ...draftNextAction(target.signal),
+    }));
+
+  return action && { ...action, kind: 'SIGNAL' };
 }
 
 async function ensureGuidance(
@@ -75,16 +76,8 @@ async function ensureGuidance(
     });
 
     if (!existing) {
-      const created = await prisma.nextAction.create({
-        data: {
-          projectId,
-          title: content.title,
-          reason: content.reason,
-          impact: content.impact,
-          status: 'PROPOSEE',
-        },
-      });
-      return { ...created, kind };
+      const created = await proposeOnce({ projectId, ...content });
+      return created && { ...created, kind };
     }
 
     if (existing.status === 'PROPOSEE') {
@@ -115,7 +108,7 @@ export async function getDashboard(req: AuthRequest, res: Response) {
   const signalPrioritaire = pickPrioritySignal(signaux);
 
   const nextAction =
-    (await ensureNextAction(projectId, signalPrioritaire)) ??
+    (await ensureSignalAction(projectId, signaux)) ??
     (await ensureGuidance(projectId, {
       budgetTotal: Number(project.budgetTotal),
       tasksCount: tasks.length,

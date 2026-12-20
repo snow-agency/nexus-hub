@@ -2,7 +2,7 @@ import { Response } from 'express';
 import { prisma } from '../../db/prisma.js';
 import { AuthRequest } from '../../middlewares/auth.middleware.js';
 import { runDetection } from '../rules-engine/rules-engine.service.js';
-import { pickPrioritySignal } from '../rules-engine/arbitration.js';
+import { findSignalToAddress } from '../rules-engine/signal-actions.service.js';
 import { buildPrompt } from './prompt-builder.js';
 import { parseNextAction } from './response-parser.js';
 import { askClaude } from './ai-client.js';
@@ -20,26 +20,21 @@ export async function generateNextAction(req: AuthRequest, res: Response) {
   }
 
   const signaux = await runDetection(projectId);
-  const signal = pickPrioritySignal(signaux);
 
-  if (!signal) {
+  if (signaux.length === 0) {
     return res.json({ nextAction: null, message: "Aucun problème détecté pour l'instant." });
   }
 
-  const existing = await prisma.nextAction.findMany({
-    where: { projectId, signalId: signal.id },
-    orderBy: { createdAt: 'desc' },
-  });
+  const target = await findSignalToAddress(signaux);
 
-  const proposed = existing.find((action) => action.status === 'PROPOSEE');
-
-  if (!proposed && existing.length > 0) {
+  if (!target) {
     return res.json({
       nextAction: null,
-      message: 'La recommandation pour ce problème a déjà été traitée.',
+      message: 'Les recommandations pour ces problèmes ont déjà été traitées.',
     });
   }
 
+  const { signal, proposed } = target;
   const prompt = buildPrompt(project, signal);
   const rawResponse = await askClaude(prompt);
 
