@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import * as Dialog from '@radix-ui/react-dialog';
 import { Card } from '../../components/ui/Card';
+import { Field, FormDialog } from '../../components/ui/FormDialog.jsx';
+import { inputClass } from '../../components/ui/formStyles.js';
 import { AppSidebar } from '../../components/layout/AppSidebar.jsx';
 import { AppHeader } from '../../components/layout/AppHeader.jsx';
 import { useProject } from '../../context/ProjectContext.jsx';
 import { api, getApiErrorMessage } from '../../services/api.js';
-import { Plus, X } from 'lucide-react';
+import { formatAmount } from '../../utils/format.js';
+import { Plus } from 'lucide-react';
 
 const CATEGORY_LABELS = {
   MARKETING: 'Marketing',
@@ -28,10 +30,6 @@ const DONUT_COLORS = [
   'text-gray-400',
   'text-gray-600',
 ];
-
-function formatAmount(amount) {
-  return new Intl.NumberFormat('fr-FR').format(Math.round(amount ?? 0));
-}
 
 function todayISODate() {
   return new Date().toISOString().slice(0, 10);
@@ -74,28 +72,19 @@ export function FinancePage() {
     loadData();
   }, [loadData]);
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-    const numericAmount = Number(amount);
-    if (!numericAmount || numericAmount <= 0 || !currentProjectId) return;
-
-    try {
-      await api.post('/finance', {
-        projectId: currentProjectId,
-        type,
-        amount: numericAmount,
-        category,
-        date: new Date(date).toISOString(),
-      });
-      setAmount('');
-      setType('DEPENSE');
-      setCategory('AUTRE');
-      setDate(todayISODate());
-      setIsDialogOpen(false);
-      await loadData();
-    } catch (submitError) {
-      setError(getApiErrorMessage(submitError));
-    }
+  async function handleSubmit() {
+    await api.post('/finance', {
+      projectId: currentProjectId,
+      type,
+      amount: Number(amount),
+      category,
+      date: new Date(date).toISOString(),
+    });
+    setAmount('');
+    setType('DEPENSE');
+    setCategory('AUTRE');
+    setDate(todayISODate());
+    await loadData();
   }
 
   const transactions = summary?.transactions ?? EMPTY_TRANSACTIONS;
@@ -161,120 +150,13 @@ export function FinancePage() {
                 Suis les dépenses et les revenus, protège ta trésorerie.
               </p>
             </div>
-            <Dialog.Root open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-              <Dialog.Trigger asChild>
-                <button
-                  type="button"
-                  className="bg-warning hover:bg-warning-hover text-black font-bold px-5 py-2.5 rounded-full flex items-center gap-2 self-start shadow-sm"
-                >
-                  <Plus size={18} strokeWidth={2.5} /> Ajouter une opération
-                </button>
-              </Dialog.Trigger>
-              <Dialog.Portal>
-                <Dialog.Overlay className="fixed inset-0 z-40 bg-dark/40 backdrop-blur-[1px]" />
-                <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-gray-200 bg-white p-6 shadow-xl focus:outline-none sm:p-7">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <Dialog.Title className="text-lg font-extrabold text-gray-900">
-                        Ajouter une opération
-                      </Dialog.Title>
-                      <Dialog.Description className="mt-1 text-sm text-gray-600">
-                        Renseigne les détails pour mettre à jour ton suivi financier.
-                      </Dialog.Description>
-                    </div>
-                    <Dialog.Close asChild>
-                      <button
-                        aria-label="Fermer"
-                        className="rounded-full p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-900"
-                        type="button"
-                      >
-                        <X aria-hidden="true" size={18} />
-                      </button>
-                    </Dialog.Close>
-                  </div>
-
-                  <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
-                    <div className="flex gap-2">
-                      {[
-                        { value: 'DEPENSE', label: 'Dépense' },
-                        { value: 'REVENU', label: 'Revenu' },
-                      ].map((option) => (
-                        <button
-                          key={option.value}
-                          className={`flex-1 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
-                            type === option.value
-                              ? 'border-primary bg-primary/10 text-primary'
-                              : 'border-gray-300 text-gray-600 hover:border-primary/40'
-                          }`}
-                          onClick={() => setType(option.value)}
-                          type="button"
-                        >
-                          {option.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <label className="block space-y-1.5">
-                        <span className="text-sm font-semibold text-gray-800">Catégorie</span>
-                        <select
-                          className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
-                          onChange={(event) => setCategory(event.target.value)}
-                          value={category}
-                        >
-                          {categories.map((key) => (
-                            <option key={key} value={key}>
-                              {CATEGORY_LABELS[key] ?? key}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="block space-y-1.5">
-                        <span className="text-sm font-semibold text-gray-800">Montant (FCFA)</span>
-                        <input
-                          className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
-                          min="1"
-                          onChange={(event) => setAmount(event.target.value)}
-                          placeholder="Ex. 25000"
-                          required
-                          step="1"
-                          type="number"
-                          value={amount}
-                        />
-                      </label>
-                    </div>
-
-                    <label className="block space-y-1.5">
-                      <span className="text-sm font-semibold text-gray-800">Date</span>
-                      <input
-                        className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
-                        onChange={(event) => setDate(event.target.value)}
-                        required
-                        type="date"
-                        value={date}
-                      />
-                    </label>
-
-                    <div className="flex justify-end gap-2 border-t border-gray-100 pt-4">
-                      <Dialog.Close asChild>
-                        <button
-                          className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-                          type="button"
-                        >
-                          Annuler
-                        </button>
-                      </Dialog.Close>
-                      <button
-                        className="rounded-lg bg-warning px-4 py-2.5 text-sm font-bold text-gray-900 hover:bg-warning-hover"
-                        type="submit"
-                      >
-                        Enregistrer
-                      </button>
-                    </div>
-                  </form>
-                </Dialog.Content>
-              </Dialog.Portal>
-            </Dialog.Root>
+            <button
+              onClick={() => setIsDialogOpen(true)}
+              type="button"
+              className="bg-warning hover:bg-warning-hover text-black font-bold px-5 py-2.5 rounded-full flex items-center gap-2 self-start shadow-sm"
+            >
+              <Plus size={18} strokeWidth={2.5} /> Ajouter une opération
+            </button>
           </div>
 
           {error && (
@@ -386,6 +268,71 @@ export function FinancePage() {
           </div>
         </main>
       </div>
+      <FormDialog
+        description="Renseigne les détails pour mettre à jour ton suivi financier."
+        onOpenChange={setIsDialogOpen}
+        onSubmit={handleSubmit}
+        open={isDialogOpen}
+        title="Ajouter une opération"
+      >
+        <div className="flex gap-2">
+          {[
+            { value: 'DEPENSE', label: 'Dépense' },
+            { value: 'REVENU', label: 'Revenu' },
+          ].map((option) => (
+            <button
+              key={option.value}
+              className={`flex-1 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
+                type === option.value
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-gray-300 text-gray-600 hover:border-primary/40'
+              }`}
+              onClick={() => setType(option.value)}
+              type="button"
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Catégorie">
+            <select
+              className={inputClass}
+              onChange={(event) => setCategory(event.target.value)}
+              value={category}
+            >
+              {categories.map((key) => (
+                <option key={key} value={key}>
+                  {CATEGORY_LABELS[key] ?? key}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Montant (FCFA)">
+            <input
+              className={inputClass}
+              min="1"
+              onChange={(event) => setAmount(event.target.value)}
+              placeholder="Ex. 25000"
+              required
+              step="1"
+              type="number"
+              value={amount}
+            />
+          </Field>
+        </div>
+
+        <Field label="Date">
+          <input
+            className={inputClass}
+            onChange={(event) => setDate(event.target.value)}
+            required
+            type="date"
+            value={date}
+          />
+        </Field>
+      </FormDialog>
     </div>
   );
 }

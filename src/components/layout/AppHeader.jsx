@@ -1,17 +1,11 @@
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useProject } from '../../context/ProjectContext.jsx';
+import { initialsOf } from '../../utils/format.js';
 import { MobileNav } from './MobileNav.jsx';
 
 export function AppHeader() {
   const { user } = useAuth();
   const { projects, currentProjectId, setCurrentProjectId } = useProject();
-
-  const initials = (user?.name ?? '?')
-    .split(' ')
-    .map((part) => part[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
 
   return (
     <header className="flex items-center justify-end gap-3">
@@ -38,7 +32,7 @@ export function AppHeader() {
         aria-label={user?.name}
         className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-dark text-[11px] font-bold text-white"
       >
-        {initials}
+        {initialsOf(user?.name)}
       </div>
     </header>
   );

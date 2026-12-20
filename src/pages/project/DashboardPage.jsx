@@ -8,6 +8,7 @@ import { ProposalCard } from '../../components/proposals/ProposalCard.jsx';
 import { useProposals } from '../../hooks/useProposals.js';
 import { useProject } from '../../context/ProjectContext.jsx';
 import { api, getApiErrorMessage } from '../../services/api.js';
+import { formatAmount } from '../../utils/format.js';
 import {
   LayoutDashboard,
   Briefcase,
@@ -21,10 +22,6 @@ import {
   ChevronRight,
   Sparkles,
 } from 'lucide-react';
-
-function formatAmount(amount) {
-  return new Intl.NumberFormat('fr-FR').format(Math.round(amount ?? 0));
-}
 
 const SIGNAL_LABELS = {
   BUDGET_DEPASSE: 'Budget dépassé',
