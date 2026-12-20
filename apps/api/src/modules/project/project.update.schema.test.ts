@@ -22,6 +22,18 @@ describe('updateProjectSchema', () => {
     expect(updateProjectSchema.safeParse({ phase: 'AUTRE' }).success).toBe(false);
   });
 
+  it('accepte une nouvelle identité et retire les espaces inutiles', () => {
+    expect(updateProjectSchema.parse({ name: ' MomoFood ' })).toEqual({ name: 'MomoFood' });
+  });
+
+  it('refuse un nom vide', () => {
+    expect(updateProjectSchema.safeParse({ name: '  ' }).success).toBe(false);
+  });
+
+  it("efface l'objectif quand il est vide", () => {
+    expect(updateProjectSchema.parse({ objective: ' ' })).toEqual({ objective: null });
+  });
+
   it('refuse un corps vide', () => {
     expect(updateProjectSchema.safeParse({}).success).toBe(false);
   });

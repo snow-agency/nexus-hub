@@ -3,10 +3,10 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import { CORS_ORIGINS } from './config/env.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import projectRoutes from './modules/project/project.routes.js';
 import { errorHandler } from './middlewares/error-handler.js';
-import { authLimiter } from './middlewares/rate-limit.js';
 import onboardingRoutes from './modules/onboarding/onboarding.routes.js';
 import taskRoutes from './modules/task/task.routes.js';
 import financeRoutes from './modules/finance/finance.routes.js';
@@ -24,12 +24,8 @@ const app = express();
 
 app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 1));
 
-const allowedOrigins = process.env.CORS_ORIGINS
-  ? process.env.CORS_ORIGINS.split(',').map((origin) => origin.trim())
-  : null;
-
 app.use(helmet());
-app.use(cors(allowedOrigins ? { origin: allowedOrigins } : undefined));
+app.use(cors(CORS_ORIGINS ? { origin: CORS_ORIGINS } : undefined));
 app.use(morgan('dev'));
 app.use(express.json({ limit: '100kb' }));
 
@@ -37,7 +33,7 @@ app.get('/health', (_req, res) => {
   res.json({ status: 'ok' });
 });
 
-app.use('/auth', authLimiter, authRoutes);
+app.use('/auth', authRoutes);
 app.use('/projects', projectRoutes);
 app.use('/onboarding', onboardingRoutes);
 app.use('/tasks', taskRoutes);

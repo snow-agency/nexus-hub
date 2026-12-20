@@ -1,7 +1,8 @@
 import { Signal, Project } from '@prisma/client';
 
 const signalDescriptions: Record<string, string> = {
-  BUDGET_DEPASSE: 'le budget du projet est dépassé ou presque épuisé',
+  BUDGET_DEPASSE: 'les dépenses dépassent le budget du projet',
+  BUDGET_SEUIL: 'au moins 80 % du budget du projet est consommé, sans dépassement',
   TACHE_RETARD: 'une ou plusieurs tâches ont dépassé leur échéance',
 };
 

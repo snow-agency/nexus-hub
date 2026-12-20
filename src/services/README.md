@@ -1,3 +1,4 @@
 # Services
 
-Placez ici les clients API et integrations externes. Les appels reseau ne sont pas encore configures.
+- `api.js` : client HTTP (axios), messages d'erreur et détection des sessions expirées.
+- `session.js` : stockage du jeton de connexion dans le navigateur.

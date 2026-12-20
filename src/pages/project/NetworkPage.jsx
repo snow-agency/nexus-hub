@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import * as Dialog from '@radix-ui/react-dialog';
 import { AppSidebar } from '../../components/layout/AppSidebar.jsx';
 import { AppHeader } from '../../components/layout/AppHeader.jsx';
 import { Card } from '../../components/ui/Card';
+import { Field, FormDialog } from '../../components/ui/FormDialog.jsx';
+import { inputClass } from '../../components/ui/formStyles.js';
 import { useProject } from '../../context/ProjectContext.jsx';
 import { api, getApiErrorMessage } from '../../services/api.js';
+import { initialsOf } from '../../utils/format.js';
+import { isPastDay, toDay } from '../../utils/dates.js';
 import {
   CalendarDays,
   ExternalLink,
@@ -15,7 +18,6 @@ import {
   Search,
   Sparkles,
   Trash2,
-  X,
 } from 'lucide-react';
 
 const CONTACT_TYPES = {
@@ -51,31 +53,9 @@ const STATUS_STYLES = {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const inputClass =
-  'h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/10';
-
-function initialsOf(name) {
-  return (name ?? '?')
-    .split(' ')
-    .filter(Boolean)
-    .map((part) => part[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
-}
-
 function isDeadlineSoon(deadline) {
   if (!deadline) return false;
-  const diff = new Date(deadline).getTime() - Date.now();
-  return diff >= 0 && diff <= 14 * DAY_MS;
-}
-
-function isExpired(deadline) {
-  return Boolean(deadline) && new Date(deadline).getTime() < Date.now();
-}
-
-function toDateInput(value) {
-  return value ? new Date(value).toISOString().slice(0, 10) : '';
+  return !isPastDay(deadline) && new Date(deadline).getTime() - Date.now() <= 14 * DAY_MS;
 }
 
 const EMPTY_CONTACT = {
@@ -95,69 +75,6 @@ const EMPTY_OPPORTUNITY = {
   url: '',
 };
 
-function Field({ label, children }) {
-  return (
-    <label className="block space-y-1.5">
-      <span className="text-sm font-semibold text-gray-800">{label}</span>
-      {children}
-    </label>
-  );
-}
-
-function FormDialog({ open, onOpenChange, title, description, onSubmit, error, children }) {
-  return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-dark/40 backdrop-blur-[1px]" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-gray-200 bg-white p-6 shadow-xl focus:outline-none sm:p-7">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <Dialog.Title className="text-lg font-extrabold text-gray-900">{title}</Dialog.Title>
-              <Dialog.Description className="mt-1 text-sm text-gray-600">
-                {description}
-              </Dialog.Description>
-            </div>
-            <Dialog.Close asChild>
-              <button
-                aria-label="Fermer"
-                className="rounded-full p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-900"
-                type="button"
-              >
-                <X aria-hidden="true" size={18} />
-              </button>
-            </Dialog.Close>
-          </div>
-
-          <form className="mt-6 space-y-4" onSubmit={onSubmit}>
-            {children}
-            {error && (
-              <p aria-live="polite" className="text-xs font-medium text-red-700">
-                {error}
-              </p>
-            )}
-            <div className="flex justify-end gap-2 border-t border-gray-100 pt-4">
-              <Dialog.Close asChild>
-                <button
-                  className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-                  type="button"
-                >
-                  Annuler
-                </button>
-              </Dialog.Close>
-              <button
-                className="rounded-lg bg-warning px-4 py-2.5 text-sm font-bold text-gray-900 hover:bg-warning-hover"
-                type="submit"
-              >
-                Enregistrer
-              </button>
-            </div>
-          </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-}
-
 export default function NetworkPage() {
   const { currentProjectId } = useProject();
 
@@ -172,11 +89,9 @@ export default function NetworkPage() {
 
   const [contactDialog, setContactDialog] = useState({ open: false, id: null });
   const [contactForm, setContactForm] = useState(EMPTY_CONTACT);
-  const [contactError, setContactError] = useState('');
 
   const [oppDialog, setOppDialog] = useState({ open: false, id: null });
   const [oppForm, setOppForm] = useState(EMPTY_OPPORTUNITY);
-  const [oppError, setOppError] = useState('');
 
   const loadNetwork = useCallback(async () => {
     if (!currentProjectId) return;
@@ -198,7 +113,6 @@ export default function NetworkPage() {
   }, [loadNetwork]);
 
   function openContactDialog(contact) {
-    setContactError('');
     setContactForm(
       contact
         ? {
@@ -215,7 +129,6 @@ export default function NetworkPage() {
   }
 
   function openOppDialog(opportunity) {
-    setOppError('');
     setOppForm(
       opportunity
         ? {
@@ -223,7 +136,7 @@ export default function NetworkPage() {
             description: opportunity.description ?? '',
             kind: opportunity.kind,
             status: opportunity.status,
-            deadline: toDateInput(opportunity.deadline),
+            deadline: toDay(opportunity.deadline),
             url: opportunity.url ?? '',
           }
         : EMPTY_OPPORTUNITY,
@@ -231,9 +144,7 @@ export default function NetworkPage() {
     setOppDialog({ open: true, id: opportunity?.id ?? null });
   }
 
-  async function submitContact(event) {
-    event.preventDefault();
-    setContactError('');
+  async function submitContact() {
     const payload = {
       name: contactForm.name,
       organization: contactForm.organization || null,
@@ -242,22 +153,15 @@ export default function NetworkPage() {
       phone: contactForm.phone || null,
       notes: contactForm.notes || null,
     };
-    try {
-      if (contactDialog.id) {
-        await api.patch(`/network/contacts/${contactDialog.id}`, payload);
-      } else {
-        await api.post('/network/contacts', { projectId: currentProjectId, ...payload });
-      }
-      setContactDialog({ open: false, id: null });
-      await loadNetwork();
-    } catch (submitError) {
-      setContactError(getApiErrorMessage(submitError));
+    if (contactDialog.id) {
+      await api.patch(`/network/contacts/${contactDialog.id}`, payload);
+    } else {
+      await api.post('/network/contacts', { projectId: currentProjectId, ...payload });
     }
+    await loadNetwork();
   }
 
-  async function submitOpportunity(event) {
-    event.preventDefault();
-    setOppError('');
+  async function submitOpportunity() {
     const payload = {
       title: oppForm.title,
       description: oppForm.description || null,
@@ -266,17 +170,12 @@ export default function NetworkPage() {
       deadline: oppForm.deadline ? new Date(oppForm.deadline).toISOString() : null,
       url: oppForm.url || null,
     };
-    try {
-      if (oppDialog.id) {
-        await api.patch(`/network/opportunities/${oppDialog.id}`, payload);
-      } else {
-        await api.post('/network/opportunities', { projectId: currentProjectId, ...payload });
-      }
-      setOppDialog({ open: false, id: null });
-      await loadNetwork();
-    } catch (submitError) {
-      setOppError(getApiErrorMessage(submitError));
+    if (oppDialog.id) {
+      await api.patch(`/network/opportunities/${oppDialog.id}`, payload);
+    } else {
+      await api.post('/network/opportunities', { projectId: currentProjectId, ...payload });
     }
+    await loadNetwork();
   }
 
   async function removeItem(path, label) {
@@ -337,7 +236,7 @@ export default function NetworkPage() {
   return (
     <div className="min-h-screen bg-bg-light flex text-gray-900 font-sans p-4 md:p-6">
       <div className="max-w-[1440px] mx-auto w-full flex gap-6">
-        <AppSidebar activePage="network" />
+        <AppSidebar />
 
         <main className="flex-1 min-w-0 space-y-6">
           <AppHeader />
@@ -511,7 +410,7 @@ export default function NetworkPage() {
                 {visibleOpportunities.map((opportunity) => {
                   const soon = isDeadlineSoon(opportunity.deadline);
                   const expired =
-                    isExpired(opportunity.deadline) &&
+                    isPastDay(opportunity.deadline) &&
                     ['A_EXPLORER', 'EN_COURS'].includes(opportunity.status);
 
                   return (
@@ -612,7 +511,6 @@ export default function NetworkPage() {
 
       <FormDialog
         description="Mentor, partenaire, client… garde les coordonnées utiles à portée de main."
-        error={contactError}
         onOpenChange={(open) => setContactDialog((previous) => ({ ...previous, open }))}
         onSubmit={submitContact}
         open={contactDialog.open}
@@ -684,7 +582,6 @@ export default function NetworkPage() {
 
       <FormDialog
         description="Fonds, incubateur, formation… suis l’avancement de chaque piste."
-        error={oppError}
         onOpenChange={(open) => setOppDialog((previous) => ({ ...previous, open }))}
         onSubmit={submitOpportunity}
         open={oppDialog.open}

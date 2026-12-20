@@ -17,6 +17,25 @@ export function setAuthToken(token) {
   }
 }
 
+/**
+ * Prévient quand l'API refuse le jeton d'une session ouverte. Renvoie la fonction de désabonnement.
+ * Un 401 sur une requête envoyée sans jeton, ou sur la connexion, n'est pas une fin de session.
+ */
+export function onSessionExpired(callback) {
+  const interceptorId = api.interceptors.response.use(undefined, (error) => {
+    const { config, response } = error ?? {};
+    const hadToken = Boolean(config?.headers?.Authorization);
+
+    if (response?.status === 401 && hadToken && config.url !== '/auth/login') {
+      callback();
+    }
+
+    return Promise.reject(error);
+  });
+
+  return () => api.interceptors.response.eject(interceptorId);
+}
+
 export function getApiErrorMessage(
   error,
   fallback = 'Une erreur est survenue. Veuillez réessayer.',

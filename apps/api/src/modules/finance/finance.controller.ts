@@ -12,7 +12,7 @@ export async function createTransaction(req: AuthRequest, res: Response) {
     return res.status(400).json({ error: result.error.issues[0].message });
   }
 
-  const { projectId, type, amount, category, date } = result.data;
+  const { projectId, type, label, amount, category, date } = result.data;
 
   const project = await prisma.project.findFirst({
     where: { id: projectId, userId: req.userId as string },
@@ -26,6 +26,7 @@ export async function createTransaction(req: AuthRequest, res: Response) {
     data: {
       projectId,
       type,
+      label: label || null,
       amount,
       category,
       date: new Date(date),

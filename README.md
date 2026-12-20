@@ -17,7 +17,7 @@ npm install
 Run the frontend with `npm run dev:frontend`. Run both workspaces with `npm run dev`.
 The API also requires an `apps/api/.env` file based on `apps/api/.env.example`.
 
-Run the production build with `npm run build` and lint both workspaces with `npm run lint`.
+Run the production build with `npm run build`, lint all the code (including `src`) with `npm run lint` and run every test with `npm test`. The CI (`.github/workflows/ci.yml`) runs these checks on each pull request, and applies the migrations to an empty database.
 
 ## Deployment (Vercel)
 
@@ -29,5 +29,6 @@ The frontend and the API are deployed as two separate Vercel projects from the s
 
 - `DATABASE_URL`: the Supabase pooler URL in "Transaction" mode (port 6543, see `apps/api/.env.example`).
 - `JWT_SECRET`: a long random string.
+- `CORS_ORIGINS`: the public URL of the frontend (comma-separated if there are several). **Required in production**: the API refuses to start without it.
 
 Check the deployment with `GET <api-url>/health`, which must answer `{"status":"ok"}`. Database migrations are not run by Vercel: run `npx prisma migrate deploy` from `apps/api` on your machine, with `DATABASE_URL` pointing to the production database.

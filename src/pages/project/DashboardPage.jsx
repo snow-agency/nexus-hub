@@ -8,6 +8,7 @@ import { ProposalCard } from '../../components/proposals/ProposalCard.jsx';
 import { useProposals } from '../../hooks/useProposals.js';
 import { useProject } from '../../context/ProjectContext.jsx';
 import { api, getApiErrorMessage } from '../../services/api.js';
+import { formatAmount } from '../../utils/format.js';
 import {
   LayoutDashboard,
   Briefcase,
@@ -22,12 +23,9 @@ import {
   Sparkles,
 } from 'lucide-react';
 
-function formatAmount(amount) {
-  return new Intl.NumberFormat('fr-FR').format(Math.round(amount ?? 0));
-}
-
 const SIGNAL_LABELS = {
   BUDGET_DEPASSE: 'Budget dépassé',
+  BUDGET_SEUIL: 'Budget bientôt épuisé',
   TACHE_RETARD: 'Tâche en retard',
 };
 
@@ -125,7 +123,7 @@ export function DashboardPage() {
   return (
     <div className="min-h-screen bg-bg-light flex text-gray-900 font-sans p-4 md:p-6">
       <div className="max-w-[1440px] mx-auto w-full flex gap-6">
-        <AppSidebar activePage="dashboard" />
+        <AppSidebar />
 
         <main className="flex-1 space-y-6 overflow-y-auto">
           <AppHeader />
@@ -237,28 +235,28 @@ export function DashboardPage() {
               {nextAction && !isActionDone && (
                 <div className="mt-8 space-y-2">
                   <Button
-                    type="button"
                     onClick={() => navigate('/organization?filter=todo')}
-                    className="w-full font-bold py-3.5 rounded-2xl flex items-center justify-center gap-2 shadow-sm bg-dark hover:bg-dark-soft text-white"
+                    className="w-full rounded-2xl py-3.5 shadow-sm"
+                    variant="dark"
                   >
                     Voir les actions à traiter <ChevronRight size={18} />
                   </Button>
                   {nextAction.kind === 'SIGNAL' && (
                     <Button
-                      type="button"
                       disabled={isUpdating}
                       onClick={handleRefineWithAI}
-                      className="w-full font-bold py-2.5 rounded-xl flex items-center justify-center gap-2 bg-white/80 hover:bg-white text-gray-900 disabled:opacity-60"
+                      className="w-full rounded-xl py-2.5"
+                      variant="light"
                     >
                       <Sparkles size={16} />
                       Affiner avec l'IA
                     </Button>
                   )}
                   <Button
-                    type="button"
                     disabled={isUpdating}
                     onClick={handleMarkDone}
-                    className="w-full font-bold py-2.5 rounded-xl flex items-center justify-center gap-2 bg-white/80 hover:bg-white text-gray-900 disabled:opacity-60"
+                    className="w-full rounded-xl py-2.5"
+                    variant="light"
                   >
                     <Check size={16} strokeWidth={3} />
                     Marquer comme fait

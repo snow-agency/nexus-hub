@@ -50,7 +50,7 @@ export default function RegisterPage() {
         </Link>
 
         <p className="text-xs text-gray-600">
-          Déjà un compte?{' '}
+          Déjà un compte ?{' '}
           <Link className="font-semibold text-accent-hover hover:underline" to="/auth">
             Se connecter
           </Link>

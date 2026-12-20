@@ -6,13 +6,15 @@ const severityScore: Record<SignalSeverity, number> = {
   BASSE: 1,
 };
 
-export function pickPrioritySignal(signaux: Signal[]): Signal | null {
-  if (signaux.length === 0) return null;
+/** Signaux du plus au moins prioritaire : sévérité, puis ancienneté. */
+export function rankSignals<T extends Signal>(signaux: T[]): T[] {
+  return [...signaux].sort(
+    (a, b) =>
+      severityScore[b.severity] - severityScore[a.severity] ||
+      a.detectedAt.getTime() - b.detectedAt.getTime(),
+  );
+}
 
-  return [...signaux].sort((a, b) => {
-    const scoreA = severityScore[a.severity];
-    const scoreB = severityScore[b.severity];
-    if (scoreA !== scoreB) return scoreB - scoreA;
-    return a.detectedAt.getTime() - b.detectedAt.getTime();
-  })[0];
+export function pickPrioritySignal(signaux: Signal[]): Signal | null {
+  return rankSignals(signaux)[0] ?? null;
 }

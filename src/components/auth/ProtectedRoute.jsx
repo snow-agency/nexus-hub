@@ -1,16 +1,17 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { FullPageError, FullPageLoader } from '../ui/FullPageStatus.jsx';
 
 export default function ProtectedRoute() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, sessionError, retrySession } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-bg-light">
-        <p className="text-sm text-gray-500">Chargement...</p>
-      </div>
-    );
+    return <FullPageLoader />;
+  }
+
+  if (sessionError) {
+    return <FullPageError message={sessionError} onRetry={retrySession} />;
   }
 
   if (!isAuthenticated) {

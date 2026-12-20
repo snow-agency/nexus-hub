@@ -53,6 +53,9 @@ model Project {
   budgetTotal Decimal       @map("budget_total") @db.Decimal(12, 2)
   objective   String?
 
+  // Dernière tentative de génération automatique de propositions (limite le coût de l'IA)
+  lastAutoProposalsAt DateTime? @map("last_auto_proposals_at")
+
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
 
@@ -69,6 +72,7 @@ model Project {
   proposals     Proposal[]
   chatMessages  ChatMessage[]
 
+  @@index([userId])
   @@map("projects")
 }
 
@@ -94,6 +98,8 @@ model Task {
 
   createdAt DateTime   @default(now()) @map("created_at")
 
+  @@index([projectId])
+  @@index([assigneeId])
   @@map("tasks")
 }
 
@@ -122,12 +128,14 @@ model Transaction {
   project   Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   type      TransactionType
+  label     String?
   amount    Decimal         @db.Decimal(12, 2)
   category  TransactionCategory?  @default(AUTRE)
   date      DateTime
 
   createdAt DateTime        @default(now()) @map("created_at")
 
+  @@index([projectId, date])
   @@map("transactions")
 }
 
@@ -146,7 +154,8 @@ model Transaction {
 //     qui n'est construit qu'en V2.
 // ---------------------------------------------------------------------------
 enum SignalType {
-  BUDGET_DEPASSE
+  BUDGET_DEPASSE // dépenses supérieures au budget
+  BUDGET_SEUIL // 80 % du budget consommés, sans dépassement
   TACHE_RETARD
 }
 
@@ -168,6 +177,8 @@ model Signal {
 
   nextActions NextAction[]
 
+  // Un seul signal actif par type : index partiel « signals_active_unique » (voir les migrations).
+  @@index([projectId, resolved])
   @@map("signals")
 }
 
@@ -198,6 +209,9 @@ model NextAction {
 
   createdAt DateTime          @default(now()) @map("created_at")
 
+  // Une seule action proposée par signal ou par conseil : index partiels (voir les migrations).
+  @@index([projectId])
+  @@index([signalId])
   @@map("next_actions")
 }
 // ---------------------------------------------------------------------------

@@ -1,21 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import * as Dialog from '@radix-ui/react-dialog';
 import { AppSidebar } from '../../components/layout/AppSidebar.jsx';
 import { AppHeader } from '../../components/layout/AppHeader.jsx';
 import { Card } from '../../components/ui/Card';
+import { Field, FormDialog } from '../../components/ui/FormDialog.jsx';
+import { inputClass } from '../../components/ui/formStyles.js';
 import { useProject } from '../../context/ProjectContext.jsx';
 import { api, getApiErrorMessage } from '../../services/api.js';
-import { Pencil, Plus, Trash2, Users, X } from 'lucide-react';
-
-function initialsOf(name) {
-  return (name ?? '?')
-    .split(' ')
-    .filter(Boolean)
-    .map((part) => part[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
-}
+import { initialsOf } from '../../utils/format.js';
+import { Pencil, Plus, Trash2, Users } from 'lucide-react';
 
 const emptyForm = { name: '', role: '', email: '' };
 
@@ -30,7 +22,6 @@ export default function TeamPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
-  const [formError, setFormError] = useState('');
 
   const loadTeam = useCallback(async () => {
     if (!currentProjectId) return;
@@ -53,42 +44,29 @@ export default function TeamPage() {
   function openCreate() {
     setEditingId(null);
     setForm(emptyForm);
-    setFormError('');
     setIsDialogOpen(true);
   }
 
   function openEdit(member) {
     setEditingId(member.id);
     setForm({ name: member.name, role: member.role, email: member.email ?? '' });
-    setFormError('');
     setIsDialogOpen(true);
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-    setFormError('');
-
-    const payload = {
-      name: form.name.trim(),
-      role: form.role.trim(),
-    };
+  async function handleSubmit() {
+    const payload = { name: form.name.trim(), role: form.role.trim() };
     const email = form.email.trim();
 
-    try {
-      if (editingId) {
-        await api.patch(`/team/${editingId}`, { ...payload, email: email || null });
-      } else {
-        await api.post('/team', {
-          projectId: currentProjectId,
-          ...payload,
-          ...(email ? { email } : {}),
-        });
-      }
-      setIsDialogOpen(false);
-      await loadTeam();
-    } catch (submitError) {
-      setFormError(getApiErrorMessage(submitError));
+    if (editingId) {
+      await api.patch(`/team/${editingId}`, { ...payload, email: email || null });
+    } else {
+      await api.post('/team', {
+        projectId: currentProjectId,
+        ...payload,
+        ...(email ? { email } : {}),
+      });
     }
+    await loadTeam();
   }
 
   async function handleDelete(member) {
@@ -105,9 +83,6 @@ export default function TeamPage() {
     }
   }
 
-  const inputClass =
-    'h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/10';
-
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-bg-light">
@@ -119,7 +94,7 @@ export default function TeamPage() {
   return (
     <div className="min-h-screen bg-bg-light flex text-gray-900 font-sans p-4 md:p-6">
       <div className="max-w-[1440px] mx-auto w-full flex gap-6">
-        <AppSidebar activePage="team" />
+        <AppSidebar />
 
         <main className="flex-1 min-w-0 space-y-6">
           <AppHeader />
@@ -256,91 +231,45 @@ export default function TeamPage() {
         </main>
       </div>
 
-      <Dialog.Root open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-40 bg-dark/40 backdrop-blur-[1px]" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-gray-200 bg-white p-6 shadow-xl focus:outline-none sm:p-7">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <Dialog.Title className="text-lg font-extrabold text-gray-900">
-                  {editingId ? 'Modifier le membre' : 'Ajouter un membre'}
-                </Dialog.Title>
-                <Dialog.Description className="mt-1 text-sm text-gray-600">
-                  Renseigne son nom et son rôle dans le projet.
-                </Dialog.Description>
-              </div>
-              <Dialog.Close asChild>
-                <button
-                  aria-label="Fermer"
-                  className="rounded-full p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-900"
-                  type="button"
-                >
-                  <X aria-hidden="true" size={18} />
-                </button>
-              </Dialog.Close>
-            </div>
-
-            <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
-              <label className="block space-y-1.5">
-                <span className="text-sm font-semibold text-gray-800">Nom</span>
-                <input
-                  autoFocus
-                  className={inputClass}
-                  maxLength={80}
-                  onChange={(event) => setForm({ ...form, name: event.target.value })}
-                  placeholder="Ex. Aminata Dossou"
-                  required
-                  value={form.name}
-                />
-              </label>
-              <label className="block space-y-1.5">
-                <span className="text-sm font-semibold text-gray-800">Rôle</span>
-                <input
-                  className={inputClass}
-                  maxLength={80}
-                  onChange={(event) => setForm({ ...form, role: event.target.value })}
-                  placeholder="Ex. Marketing, Finance, Livraison"
-                  required
-                  value={form.role}
-                />
-              </label>
-              <label className="block space-y-1.5">
-                <span className="text-sm font-semibold text-gray-800">E-mail (optionnel)</span>
-                <input
-                  className={inputClass}
-                  onChange={(event) => setForm({ ...form, email: event.target.value })}
-                  placeholder="aminata@exemple.com"
-                  type="email"
-                  value={form.email}
-                />
-              </label>
-
-              {formError && (
-                <p aria-live="polite" className="text-xs font-medium text-danger">
-                  {formError}
-                </p>
-              )}
-
-              <div className="flex justify-end gap-2 border-t border-gray-100 pt-4">
-                <Dialog.Close asChild>
-                  <button
-                    className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-                    type="button"
-                  >
-                    Annuler
-                  </button>
-                </Dialog.Close>
-                <button
-                  className="rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-dark hover:bg-accent-hover"
-                  type="submit"
-                >
-                  {editingId ? 'Enregistrer' : 'Ajouter'}
-                </button>
-              </div>
-            </form>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
+      <FormDialog
+        description="Renseigne son nom et son rôle dans le projet."
+        onOpenChange={setIsDialogOpen}
+        onSubmit={handleSubmit}
+        open={isDialogOpen}
+        submitLabel={editingId ? 'Enregistrer' : 'Ajouter'}
+        title={editingId ? 'Modifier le membre' : 'Ajouter un membre'}
+      >
+        <Field label="Nom">
+          <input
+            autoFocus
+            className={inputClass}
+            maxLength={80}
+            onChange={(event) => setForm({ ...form, name: event.target.value })}
+            placeholder="Ex. Aminata Dossou"
+            required
+            value={form.name}
+          />
+        </Field>
+        <Field label="Rôle">
+          <input
+            className={inputClass}
+            maxLength={80}
+            onChange={(event) => setForm({ ...form, role: event.target.value })}
+            placeholder="Ex. Marketing, Finance, Livraison"
+            required
+            value={form.role}
+          />
+        </Field>
+        <Field label="E-mail (optionnel)">
+          <input
+            className={inputClass}
+            onChange={(event) => setForm({ ...form, email: event.target.value })}
+            placeholder="aminata@exemple.com"
+            type="email"
+            value={form.email}
+          />
+        </Field>
+      </FormDialog>
     </div>
   );
 }

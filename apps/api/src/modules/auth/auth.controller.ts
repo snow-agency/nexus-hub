@@ -7,6 +7,20 @@ import { registerSchema, loginSchema } from './auth.schema.js';
 import { JWT_SECRET } from '../../config/env.js';
 import { AuthRequest } from '../../middlewares/auth.middleware.js';
 
+const BCRYPT_COST = 10;
+const UNKNOWN_USER_HASH = bcrypt.hashSync('compte-inexistant', BCRYPT_COST);
+
+/**
+ * Les emails sont enregistrés en minuscules. L'adresse exacte est essayée d'abord pour les anciens
+ * comptes qui ne différaient que par les majuscules et n'ont pas pu être normalisés.
+ */
+async function findUserByEmail(email: string) {
+  return (
+    (await prisma.user.findUnique({ where: { email } })) ??
+    (await prisma.user.findUnique({ where: { email: email.toLowerCase() } }))
+  );
+}
+
 export async function register(req: Request, res: Response) {
   const result = registerSchema.safeParse(req.body);
 
@@ -15,7 +29,7 @@ export async function register(req: Request, res: Response) {
   }
 
   const { email, password, name } = result.data;
-  const passwordHash = await bcrypt.hash(password, 10);
+  const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
 
   try {
     const user = await prisma.user.create({
@@ -40,13 +54,11 @@ export async function login(req: Request, res: Response) {
 
   const { email, password } = result.data;
 
-  const user = await prisma.user.findUnique({ where: { email } });
-  if (!user) {
-    return res.status(401).json({ error: 'Email ou mot de passe incorrect.' });
-  }
+  const user = await findUserByEmail(email);
 
-  const passwordValid = await bcrypt.compare(password, user.passwordHash);
-  if (!passwordValid) {
+  // Sans compte, on compare quand même : le temps de réponse ne révèle pas si l'email existe.
+  const passwordValid = await bcrypt.compare(password, user?.passwordHash ?? UNKNOWN_USER_HASH);
+  if (!user || !passwordValid) {
     return res.status(401).json({ error: 'Email ou mot de passe incorrect.' });
   }
 

@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import * as Dialog from '@radix-ui/react-dialog';
 import { AppSidebar } from '../../components/layout/AppSidebar.jsx';
 import { AppHeader } from '../../components/layout/AppHeader.jsx';
 import { Card } from '../../components/ui/Card';
+import { Field, FormDialog } from '../../components/ui/FormDialog.jsx';
+import { inputClass } from '../../components/ui/formStyles.js';
 import { useProject } from '../../context/ProjectContext.jsx';
 import { api, getApiErrorMessage } from '../../services/api.js';
-import { Pencil, Plus, Trash2, X } from 'lucide-react';
-
-function formatAmount(amount) {
-  return new Intl.NumberFormat('fr-FR').format(Math.round(amount ?? 0));
-}
+import { formatAmount } from '../../utils/format.js';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 
 const EMPTY_FORM = { title: '', target: '', current: '', unit: '', deadline: '' };
 
@@ -60,36 +58,30 @@ export default function PerformancePage() {
     setIsDialogOpen(true);
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-    if (!currentProjectId) return;
+  async function handleSubmit() {
+    const unit = form.unit.trim();
+    const deadline = form.deadline ? new Date(form.deadline).toISOString() : null;
     const payload = {
       title: form.title.trim(),
       target: Number(form.target),
-      current: form.current === '' ? 0 : Number(form.current),
-      unit: form.unit.trim(),
-      deadline: form.deadline ? new Date(form.deadline).toISOString() : undefined,
+      current: Number(form.current),
     };
 
-    try {
-      if (editingId) {
-        await api.patch(`/performance/goals/${editingId}`, {
-          ...payload,
-          unit: payload.unit || null,
-          deadline: payload.deadline ?? null,
-        });
-      } else {
-        await api.post('/performance/goals', {
-          projectId: currentProjectId,
-          ...payload,
-          unit: payload.unit || undefined,
-        });
-      }
-      setIsDialogOpen(false);
-      await loadData();
-    } catch (submitError) {
-      setError(getApiErrorMessage(submitError));
+    if (editingId) {
+      await api.patch(`/performance/goals/${editingId}`, {
+        ...payload,
+        unit: unit || null,
+        deadline,
+      });
+    } else {
+      await api.post('/performance/goals', {
+        projectId: currentProjectId,
+        ...payload,
+        unit: unit || undefined,
+        deadline: deadline ?? undefined,
+      });
     }
+    await loadData();
   }
 
   async function updateCurrent(goal, value) {
@@ -165,7 +157,7 @@ export default function PerformancePage() {
   return (
     <div className="min-h-screen bg-bg-light flex text-gray-900 font-sans p-4 md:p-6">
       <div className="max-w-[1440px] mx-auto w-full flex gap-6">
-        <AppSidebar activePage="performance" />
+        <AppSidebar />
 
         <main className="flex-1 min-w-0 space-y-6">
           <AppHeader />
@@ -379,113 +371,69 @@ export default function PerformancePage() {
             </Card>
           </div>
 
-          <Dialog.Root open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <Dialog.Portal>
-              <Dialog.Overlay className="fixed inset-0 z-40 bg-dark/40 backdrop-blur-[1px]" />
-              <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-gray-200 bg-white p-6 shadow-xl focus:outline-none sm:p-7">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <Dialog.Title className="text-lg font-extrabold text-gray-900">
-                      {editingId ? "Modifier l'objectif" : 'Nouvel objectif'}
-                    </Dialog.Title>
-                    <Dialog.Description className="mt-1 text-sm text-gray-600">
-                      Un objectif mesurable, avec une cible chiffrée.
-                    </Dialog.Description>
-                  </div>
-                  <Dialog.Close asChild>
-                    <button
-                      aria-label="Fermer"
-                      className="rounded-full p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-900"
-                      type="button"
-                    >
-                      <X aria-hidden="true" size={18} />
-                    </button>
-                  </Dialog.Close>
-                </div>
+          <FormDialog
+            description="Un objectif mesurable, avec une cible chiffrée."
+            onOpenChange={setIsDialogOpen}
+            onSubmit={handleSubmit}
+            open={isDialogOpen}
+            submitLabel={editingId ? 'Enregistrer' : "Ajouter l'objectif"}
+            title={editingId ? "Modifier l'objectif" : 'Nouvel objectif'}
+          >
+            <Field label="Intitulé">
+              <input
+                autoFocus
+                className={inputClass}
+                maxLength={120}
+                onChange={(event) => updateField('title', event.target.value)}
+                placeholder="Ex. 100 commandes ce mois-ci"
+                required
+                value={form.title}
+              />
+            </Field>
 
-                <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
-                  <label className="block space-y-1.5">
-                    <span className="text-sm font-semibold text-gray-800">Intitulé</span>
-                    <input
-                      autoFocus
-                      className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
-                      maxLength={120}
-                      onChange={(event) => updateField('title', event.target.value)}
-                      placeholder="Ex. 100 commandes ce mois-ci"
-                      required
-                      value={form.title}
-                    />
-                  </label>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field label="Cible">
+                <input
+                  className={inputClass}
+                  min="0"
+                  onChange={(event) => updateField('target', event.target.value)}
+                  required
+                  step="any"
+                  type="number"
+                  value={form.target}
+                />
+              </Field>
+              <Field label="Actuel">
+                <input
+                  className={inputClass}
+                  min="0"
+                  onChange={(event) => updateField('current', event.target.value)}
+                  placeholder="0"
+                  step="any"
+                  type="number"
+                  value={form.current}
+                />
+              </Field>
+              <Field label="Unité">
+                <input
+                  className={inputClass}
+                  maxLength={20}
+                  onChange={(event) => updateField('unit', event.target.value)}
+                  placeholder="FCFA, %…"
+                  value={form.unit}
+                />
+              </Field>
+            </div>
 
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <label className="block space-y-1.5">
-                      <span className="text-sm font-semibold text-gray-800">Cible</span>
-                      <input
-                        className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
-                        min="0"
-                        onChange={(event) => updateField('target', event.target.value)}
-                        required
-                        step="any"
-                        type="number"
-                        value={form.target}
-                      />
-                    </label>
-                    <label className="block space-y-1.5">
-                      <span className="text-sm font-semibold text-gray-800">Actuel</span>
-                      <input
-                        className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
-                        min="0"
-                        onChange={(event) => updateField('current', event.target.value)}
-                        placeholder="0"
-                        step="any"
-                        type="number"
-                        value={form.current}
-                      />
-                    </label>
-                    <label className="block space-y-1.5">
-                      <span className="text-sm font-semibold text-gray-800">Unité</span>
-                      <input
-                        className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
-                        maxLength={20}
-                        onChange={(event) => updateField('unit', event.target.value)}
-                        placeholder="FCFA, %…"
-                        value={form.unit}
-                      />
-                    </label>
-                  </div>
-
-                  <label className="block space-y-1.5">
-                    <span className="text-sm font-semibold text-gray-800">
-                      Échéance (optionnel)
-                    </span>
-                    <input
-                      className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
-                      onChange={(event) => updateField('deadline', event.target.value)}
-                      type="date"
-                      value={form.deadline}
-                    />
-                  </label>
-
-                  <div className="flex justify-end gap-2 border-t border-gray-100 pt-4">
-                    <Dialog.Close asChild>
-                      <button
-                        className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-                        type="button"
-                      >
-                        Annuler
-                      </button>
-                    </Dialog.Close>
-                    <button
-                      className="rounded-lg bg-warning px-4 py-2.5 text-sm font-bold text-gray-900 hover:bg-warning-hover"
-                      type="submit"
-                    >
-                      {editingId ? 'Enregistrer' : "Ajouter l'objectif"}
-                    </button>
-                  </div>
-                </form>
-              </Dialog.Content>
-            </Dialog.Portal>
-          </Dialog.Root>
+            <Field label="Échéance (optionnel)">
+              <input
+                className={inputClass}
+                onChange={(event) => updateField('deadline', event.target.value)}
+                type="date"
+                value={form.deadline}
+              />
+            </Field>
+          </FormDialog>
         </main>
       </div>
     </div>

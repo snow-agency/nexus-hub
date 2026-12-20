@@ -1,61 +1,62 @@
+import type { Signal, SignalSeverity, SignalType } from '@prisma/client';
 import { prisma } from '../../db/prisma.js';
-import { SignalType, SignalSeverity } from '@prisma/client';
-import { isBudgetDepasse } from './detection.js';
+import { startOfToday } from '../../shared/dates.js';
+import { detectBudgetSignal } from './detection.js';
 
-async function upsertSignal(projectId: string, type: SignalType, severity: SignalSeverity) {
-  const existing = await prisma.signal.findFirst({
-    where: { projectId, type, resolved: false },
-  });
+const SEVERITY: Record<SignalType, SignalSeverity> = {
+  BUDGET_DEPASSE: 'HAUTE',
+  BUDGET_SEUIL: 'MOYENNE',
+  TACHE_RETARD: 'MOYENNE',
+};
 
-  if (existing) {
-    return existing;
-  }
+const ALL_TYPES = Object.keys(SEVERITY) as SignalType[];
 
-  return prisma.signal.create({
-    data: { projectId, type, severity },
-  });
+async function detectActiveTypes(projectId: string, now: Date): Promise<SignalType[]> {
+  const [project, depenses, overdueTasks] = await Promise.all([
+    prisma.project.findUnique({ where: { id: projectId }, select: { budgetTotal: true } }),
+    prisma.transaction.aggregate({
+      where: { projectId, type: 'DEPENSE' },
+      _sum: { amount: true },
+    }),
+    prisma.task.count({
+      where: { projectId, status: 'A_FAIRE', dueDate: { lt: startOfToday(now) } },
+    }),
+  ]);
+
+  if (!project) return [];
+
+  const types: SignalType[] = [];
+  const budgetSignal = detectBudgetSignal(
+    Number(depenses._sum.amount ?? 0),
+    Number(project.budgetTotal),
+  );
+
+  if (budgetSignal) types.push(budgetSignal);
+  if (overdueTasks > 0) types.push('TACHE_RETARD');
+
+  return types;
 }
 
-async function resolveSignal(projectId: string, type: SignalType) {
+/** Met les signaux du projet en accord avec ses données et renvoie les signaux actifs. */
+export async function runDetection(projectId: string, now = new Date()): Promise<Signal[]> {
+  const activeTypes = await detectActiveTypes(projectId, now);
+
   await prisma.signal.updateMany({
-    where: { projectId, type, resolved: false },
+    where: {
+      projectId,
+      resolved: false,
+      type: { in: ALL_TYPES.filter((type) => !activeTypes.includes(type)) },
+    },
     data: { resolved: true },
   });
-}
 
-async function checkBudgetDepasse(projectId: string) {
-  const project = await prisma.project.findUnique({ where: { id: projectId } });
-  if (!project) return;
-
-  const transactions = await prisma.transaction.findMany({
-    where: { projectId, type: 'DEPENSE' },
-  });
-  const totalDepenses = transactions.reduce((sum, t) => sum + Number(t.amount), 0);
-  const budgetTotal = Number(project.budgetTotal);
-
-  if (isBudgetDepasse(totalDepenses, budgetTotal)) {
-    await upsertSignal(projectId, 'BUDGET_DEPASSE', 'HAUTE');
-  } else {
-    await resolveSignal(projectId, 'BUDGET_DEPASSE');
+  if (activeTypes.length > 0) {
+    // L'index unique « signals_active_unique » écarte les signaux déjà actifs, même créés en parallèle.
+    await prisma.signal.createMany({
+      data: activeTypes.map((type) => ({ projectId, type, severity: SEVERITY[type] })),
+      skipDuplicates: true,
+    });
   }
-}
-
-async function checkTacheRetard(projectId: string) {
-  const now = new Date();
-  const tachesRetard = await prisma.task.findMany({
-    where: { projectId, status: 'A_FAIRE', dueDate: { lt: now } },
-  });
-
-  if (tachesRetard.length > 0) {
-    await upsertSignal(projectId, 'TACHE_RETARD', 'MOYENNE');
-  } else {
-    await resolveSignal(projectId, 'TACHE_RETARD');
-  }
-}
-
-export async function runDetection(projectId: string) {
-  await checkBudgetDepasse(projectId);
-  await checkTacheRetard(projectId);
 
   return prisma.signal.findMany({
     where: { projectId, resolved: false },

@@ -8,6 +8,7 @@ import { normalizeTitle, parseProposals } from './proposal-parser.js';
 import type { AiProposal } from './proposal.schema.js';
 
 const AUTO_COOLDOWN_MS = 12 * 60 * 60 * 1000;
+const UNAVAILABLE_RETRY_MS = 15 * 60 * 1000;
 const generating = new Set<string>();
 
 export async function listPendingProposals(projectId: string): Promise<Proposal[]> {
@@ -100,21 +101,49 @@ async function runGeneration(
   return { created, aiAvailable: true };
 }
 
-/** Génération automatique : au plus une fois toutes les 12 h, et seulement s'il n'y a rien en attente. */
-export async function autoGenerateProposals(projectId: string): Promise<Proposal[]> {
-  const pending = await listPendingProposals(projectId);
-  if (pending.length > 0) {
-    return pending;
-  }
-
-  const last = await prisma.proposal.findFirst({
-    where: { projectId, source: 'AUTO' },
-    orderBy: { createdAt: 'desc' },
+/**
+ * Réserve le droit de lancer une génération automatique. La mise à jour conditionnelle est atomique :
+ * une seule requête l'obtient, même si plusieurs instances de l'API la demandent en même temps.
+ */
+async function claimAutoGeneration(projectId: string, now: Date): Promise<boolean> {
+  const { count } = await prisma.project.updateMany({
+    where: {
+      id: projectId,
+      OR: [
+        { lastAutoProposalsAt: null },
+        { lastAutoProposalsAt: { lte: new Date(now.getTime() - AUTO_COOLDOWN_MS) } },
+      ],
+    },
+    data: { lastAutoProposalsAt: now },
   });
-  if (last && Date.now() - last.createdAt.getTime() < AUTO_COOLDOWN_MS) {
-    return pending;
+
+  return count === 1;
+}
+
+/** IA indisponible : on raccourcit l'attente pour réessayer bientôt, sans la supprimer. */
+async function allowEarlierRetry(projectId: string, now: Date): Promise<void> {
+  await prisma.project.updateMany({
+    where: { id: projectId },
+    data: {
+      lastAutoProposalsAt: new Date(now.getTime() - AUTO_COOLDOWN_MS + UNAVAILABLE_RETRY_MS),
+    },
+  });
+}
+
+/**
+ * Génération automatique : au plus une tentative toutes les 12 h, quel que soit son résultat,
+ * et seulement s'il n'y a rien en attente.
+ */
+export async function autoGenerateProposals(projectId: string, now = new Date()): Promise<void> {
+  const pending = await listPendingProposals(projectId);
+
+  if (pending.length > 0 || !(await claimAutoGeneration(projectId, now))) {
+    return;
   }
 
-  const { created } = await generateProposals(projectId, 'AUTO');
-  return created;
+  const { aiAvailable } = await generateProposals(projectId, 'AUTO');
+
+  if (!aiAvailable) {
+    await allowEarlierRetry(projectId, now);
+  }
 }

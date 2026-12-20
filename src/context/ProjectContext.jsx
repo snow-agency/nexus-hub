@@ -1,65 +1,91 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { api } from '../services/api.js';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { api, getApiErrorMessage } from '../services/api.js';
 import { useAuth } from './AuthContext.jsx';
 
 const ProjectContext = createContext(null);
 
 const CURRENT_PROJECT_KEY = 'nexus_current_project';
+const NO_PROJECTS = [];
+const NOT_LOADED = { userId: null, projects: NO_PROJECTS, error: '' };
+
+async function fetchProjects() {
+  const response = await api.get('/projects');
+  return response.data;
+}
 
 export function ProjectProvider({ children }) {
-  const { isAuthenticated } = useAuth();
-  const [projects, setProjects] = useState([]);
-  const [currentProjectId, setCurrentProjectId] = useState(
-    () => window.localStorage.getItem(CURRENT_PROJECT_KEY) || null,
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+
+  // Le résultat est rattaché à l'utilisateur pour lequel il a été chargé : tant qu'il ne
+  // correspond pas à l'utilisateur connecté, la liste est « en chargement », jamais « vide ».
+  const [loaded, setLoaded] = useState(NOT_LOADED);
+  const [selectedProjectId, setSelectedProjectId] = useState(() =>
+    window.localStorage.getItem(CURRENT_PROJECT_KEY),
   );
-  const [isLoading, setIsLoading] = useState(true);
 
+  const isLoaded = loaded.userId === userId;
+  const projects = isLoaded ? loaded.projects : NO_PROJECTS;
+
+  // Un échec est signalé à l'appelant et laisse intacte la liste déjà affichée.
   const refreshProjects = useCallback(async () => {
-    const response = await api.get('/projects');
-    const list = response.data;
-
-    setProjects(list);
-    setCurrentProjectId((previousId) => {
-      if (previousId && list.some((project) => project.id === previousId)) {
-        return previousId;
-      }
-      return list[0]?.id ?? null;
-    });
-
+    const list = await fetchProjects();
+    setLoaded({ userId, projects: list, error: '' });
     return list;
+  }, [userId]);
+
+  const retryLoading = useCallback(() => setLoaded(NOT_LOADED), []);
+
+  useEffect(() => {
+    if (!userId || isLoaded) return undefined;
+
+    let cancelled = false;
+
+    fetchProjects()
+      .then((list) => {
+        if (!cancelled) setLoaded({ userId, projects: list, error: '' });
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setLoaded({ userId, projects: NO_PROJECTS, error: getApiErrorMessage(error) });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, isLoaded]);
+
+  const setCurrentProjectId = useCallback((projectId) => {
+    window.localStorage.setItem(CURRENT_PROJECT_KEY, projectId);
+    setSelectedProjectId(projectId);
   }, []);
 
-  useEffect(() => {
-    if (!isAuthenticated) {
-      setProjects([]);
-      setCurrentProjectId(null);
-      setIsLoading(false);
-      return;
-    }
+  const value = useMemo(() => {
+    const currentProject =
+      projects.find((project) => project.id === selectedProjectId) ?? projects[0] ?? null;
 
-    setIsLoading(true);
-    refreshProjects().finally(() => setIsLoading(false));
-  }, [isAuthenticated, refreshProjects]);
-
-  useEffect(() => {
-    if (currentProjectId) {
-      window.localStorage.setItem(CURRENT_PROJECT_KEY, currentProjectId);
-    } else {
-      window.localStorage.removeItem(CURRENT_PROJECT_KEY);
-    }
-  }, [currentProjectId]);
-
-  const currentProject = projects.find((project) => project.id === currentProjectId) ?? null;
-
-  const value = {
+    return {
+      projects,
+      currentProject,
+      currentProjectId: currentProject?.id ?? null,
+      setCurrentProjectId,
+      isLoading: Boolean(userId) && !isLoaded,
+      loadError: isLoaded ? loaded.error : '',
+      hasProjects: projects.length > 0,
+      refreshProjects,
+      retryLoading,
+    };
+  }, [
     projects,
-    currentProject,
-    currentProjectId,
+    selectedProjectId,
     setCurrentProjectId,
-    isLoading,
-    hasProjects: projects.length > 0,
+    userId,
+    isLoaded,
+    loaded.error,
     refreshProjects,
-  };
+    retryLoading,
+  ]);
 
   return <ProjectContext.Provider value={value}>{children}</ProjectContext.Provider>;
 }

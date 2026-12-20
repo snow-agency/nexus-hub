@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { ArrowRight, Building2, Globe2, Rocket } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, Building2, Globe2, Rocket } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { api, getApiErrorMessage } from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useProject } from '../../context/ProjectContext.jsx';
@@ -14,7 +14,7 @@ const STAGES = [
 export default function OnboardingPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { refreshProjects } = useProject();
+  const { hasProjects, refreshProjects, setCurrentProjectId } = useProject();
 
   const [name, setName] = useState('');
   const [sector, setSector] = useState('');
@@ -29,7 +29,8 @@ export default function OnboardingPage() {
     setIsLoading(true);
 
     try {
-      await api.post('/onboarding', { name, sector, country, stage });
+      const response = await api.post('/onboarding', { name, sector, country, stage });
+      setCurrentProjectId(response.data.id);
       await refreshProjects();
       navigate('/dashboard', { replace: true });
     } catch (submitError) {
@@ -46,6 +47,15 @@ export default function OnboardingPage() {
           N
         </span>
         <span className="text-sm font-semibold">Nexus Hub</span>
+        {hasProjects && (
+          <Link
+            className="ml-auto inline-flex items-center gap-1 text-sm text-gray-600 hover:text-primary"
+            to="/dashboard"
+          >
+            <ArrowLeft aria-hidden="true" size={15} />
+            Retour à mes projets
+          </Link>
+        )}
       </header>
 
       <main className="flex flex-1 items-center justify-center px-4 py-8">
@@ -53,11 +63,13 @@ export default function OnboardingPage() {
           <div className="mb-5">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/20 px-2.5 py-1 text-[10px] font-semibold text-accent-hover">
               <Rocket aria-hidden="true" size={12} />
-              Premier projet
+              {hasProjects ? 'Nouveau projet' : 'Premier projet'}
             </span>
 
             <h1 className="mt-4 text-2xl font-bold leading-tight">
-              {user?.name ? `Bienvenue, ${user.name.split(' ')[0]}.` : 'Bienvenue.'}
+              {hasProjects
+                ? 'Un nouveau projet ?'
+                : `Bienvenue${user?.name ? `, ${user.name.split(' ')[0]}` : ''}.`}
             </h1>
 
             <p className="mt-1.5 text-xs leading-relaxed text-gray-500">
