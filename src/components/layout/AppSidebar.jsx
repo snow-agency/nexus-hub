@@ -60,7 +60,7 @@ export function SidebarContent({ onNavigate }) {
           </div>
           <div>
             <p className="text-base font-extrabold leading-tight text-gray-900">Nexus Hub</p>
-            <p className="text-[11px] text-gray-500">Votre cap entrepreneurial</p>
+            <p className="text-[11px] text-gray-500">Ton cap entrepreneurial</p>
           </div>
         </div>
 
@@ -115,7 +115,7 @@ export function SidebarContent({ onNavigate }) {
       <div className="space-y-3">
         <div className="space-y-3 rounded-2xl bg-dark p-5 text-white">
           <p className="text-[11px] text-gray-400">Besoin d'un éclairage ?</p>
-          <p className="text-sm font-extrabold leading-snug">Demandez à votre copilote.</p>
+          <p className="text-sm font-extrabold leading-snug">Demande à ton copilote.</p>
           <Button
             onClick={handleOpenChat}
             type="button"

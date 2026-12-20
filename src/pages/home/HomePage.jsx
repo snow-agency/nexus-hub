@@ -1,14 +1,15 @@
 import { createElement } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '../../components/ui/Button.jsx';
 import { Card } from '../../components/ui/Card.jsx';
 import {
   ArrowRight,
   BriefcaseBusiness,
+  CalendarDays,
   CheckCircle,
   ChartNoAxesColumnIncreasing,
   Handshake,
-  Lightbulb,
+  LayoutDashboard,
+  ListTodo,
   Network,
   ShieldCheck,
   Target,
@@ -17,44 +18,48 @@ import {
   Zap,
 } from 'lucide-react';
 
+const SPACES = [
+  {
+    icon: LayoutDashboard,
+    title: 'Vue d’ensemble',
+    description: 'Votre prochaine action et vos alertes.',
+  },
+  {
+    icon: BriefcaseBusiness,
+    title: 'Mon projet',
+    description: 'Votre objectif et votre modèle économique.',
+  },
+  { icon: ListTodo, title: 'Organisation', description: 'Vos tâches et leurs échéances.' },
+  { icon: Wallet, title: 'Finance', description: 'Vos dépenses et revenus en FCFA.' },
+  { icon: Target, title: 'Stratégie', description: 'Étude de marché, positionnement et plan.' },
+  { icon: Users, title: 'Équipe', description: 'Les rôles et la charge de chacun.' },
+  {
+    icon: ChartNoAxesColumnIncreasing,
+    title: 'Performance',
+    description: 'Vos indicateurs et vos objectifs.',
+  },
+  { icon: Network, title: 'Réseau', description: 'Vos contacts et vos opportunités.' },
+];
+
+const NETWORK_USES = [
+  {
+    icon: Handshake,
+    title: 'Mentors et partenaires',
+    description: 'Coordonnées et notes réunies.',
+  },
+  {
+    icon: Wallet,
+    title: 'Financements',
+    description: 'Chaque piste suivie, de l’idée à l’accord.',
+  },
+  {
+    icon: CalendarDays,
+    title: 'Échéances',
+    description: 'Les dates limites proches mises en avant.',
+  },
+];
+
 export function HomePage() {
-  const spaces = [
-    {
-      icon: BriefcaseBusiness,
-      title: 'Mon projet',
-      description: 'Gardez le cap sur vos priorités.',
-    },
-    { icon: Users, title: 'Mon équipe', description: 'Faites avancer les bonnes personnes.' },
-    { icon: Target, title: 'Ma stratégie', description: 'Transformez votre vision en actions.' },
-    { icon: Wallet, title: 'Mes finances', description: 'Suivez vos chiffres avec clarté.' },
-    {
-      icon: ChartNoAxesColumnIncreasing,
-      title: 'Performance',
-      description: 'Mesurez vos progrès simplement.',
-    },
-    { icon: Network, title: 'Mon réseau', description: 'Trouvez les bons relais de croissance.' },
-    { icon: Lightbulb, title: 'Mes idées', description: 'Structurez vos prochaines étapes.' },
-    {
-      icon: Handshake,
-      title: 'Mes opportunités',
-      description: 'Passez des rencontres aux résultats.',
-    },
-  ];
-
-  const connections = [
-    {
-      name: 'Aminata Diallo',
-      role: 'Conseillère en stratégie',
-      image: 'photo-1534528741775-53994a69daeb',
-    },
-    { name: 'Thomas N’Guessan', role: 'Entrepreneur', image: 'photo-1500648767791-00dcc994a43e' },
-    {
-      name: 'Mariam Traoré',
-      role: 'Experte en financement',
-      image: 'photo-1531123897727-8f129e1688ce',
-    },
-  ];
-
   return (
     <div className="bg-bg-light min-h-screen text-gray-900 font-sans">
       {/* Navbar de la page d'accueil */}
@@ -89,7 +94,7 @@ export function HomePage() {
         </div>
       </header>
 
-      {/* BANNIÈRE HERO (Hero Section) */}
+      {/* Bannière */}
       <section className="max-w-7xl mx-auto px-6 pt-12 pb-20 grid md:grid-cols-2 gap-12 items-center">
         {/* Colonne de gauche: Texte & CTA */}
         <div className="space-y-6">
@@ -108,23 +113,19 @@ export function HomePage() {
             jamais douter seul face à vos chiffres.
           </p>
 
-          <div className="flex flex-col items-start gap-4 pt-2 sm:flex-row sm:gap-5">
-            <Button variant="accent" className="w-full justify-between sm:w-[297px]">
-              Explorer <ArrowRight size={22} />
-            </Button>
-            <Button variant="outline" className="w-full sm:w-[284px]">
+          <div className="flex flex-col gap-4 pt-2 sm:flex-row">
+            <Link
+              className="inline-flex items-center justify-between gap-6 rounded-2xl bg-accent px-7 py-4 text-lg font-semibold text-dark shadow-[0_8px_18px_rgba(173,108,0,0.12)] transition-colors hover:bg-accent-hover"
+              to="/register"
+            >
+              Créer mon espace <ArrowRight aria-hidden="true" size={20} />
+            </Link>
+            <a
+              className="inline-flex items-center justify-center rounded-2xl border border-gray-200 bg-white/80 px-7 py-4 text-lg text-dark transition-colors hover:bg-white"
+              href="#fonctionnalites"
+            >
               Voir les fonctionnalités
-            </Button>
-          </div>
-
-          {/* Témoignage / Preuve sociale sous le bouton */}
-          <div className="flex items-center gap-3 pt-4 text-xs text-gray-600">
-            <div className="flex -space-x-2">
-              <div className="w-7 h-7 rounded-full bg-emerald-700 border-2 border-bg-light"></div>
-              <div className="w-7 h-7 rounded-full bg-amber-500 border-2 border-bg-light"></div>
-              <div className="w-7 h-7 rounded-full bg-slate-800 border-2 border-bg-light"></div>
-            </div>
-            <span>Rejoint par de nombreux entrepreneurs en Afrique.</span>
+            </a>
           </div>
         </div>
 
@@ -161,8 +162,8 @@ export function HomePage() {
             </div>
             <h3 className="font-bold text-lg mb-2">Un parcours adapté à votre phase</h3>
             <p className="text-gray-600 text-sm leading-relaxed">
-              Selon votre étape de croissance, votre calendrier de tâches s'ajuste pour éviter la
-              dispersion.
+              Idée, lancement ou croissance : le copilote tient compte de votre étape pour proposer
+              des actions utiles.
             </p>
           </Card>
 
@@ -214,12 +215,12 @@ export function HomePage() {
               <CheckCircle size={15} className="text-accent" /> Les bons conseils au bon moment
             </li>
           </ul>
-          <a
-            href="#fonctionnalites"
+          <Link
+            to="/register"
             className="mt-7 inline-flex items-center gap-2 rounded-md bg-accent px-5 py-3 text-sm font-semibold text-dark transition-colors hover:bg-accent-hover"
           >
             Construire mon plan <ArrowRight size={16} />
-          </a>
+          </Link>
         </Card>
 
         <div>
@@ -265,7 +266,7 @@ export function HomePage() {
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {spaces.map(({ icon: Icon, title, description }) => (
+            {SPACES.map(({ icon: Icon, title, description }) => (
               <Card
                 key={title}
                 className="rounded-lg border border-gray-200/80 bg-white p-4 transition-shadow hover:shadow-sm md:p-5"
@@ -293,25 +294,22 @@ export function HomePage() {
             Avancez avec les bonnes connexions.
           </h2>
           <p className="mt-3 max-w-lg text-sm leading-relaxed text-gray-600">
-            Échangez avec des entrepreneurs et des experts qui comprennent vos défis et peuvent vous
-            aider à franchir une étape.
+            Gardez au même endroit les personnes et les opportunités qui peuvent faire avancer votre
+            projet.
           </p>
           <div className="mt-6 space-y-3">
-            {connections.map(({ name, role, image }) => (
+            {NETWORK_USES.map(({ icon, title, description }) => (
               <Card
-                key={name}
+                key={title}
                 className="flex items-center gap-3 rounded-lg border border-gray-200/80 bg-white p-3"
               >
-                <img
-                  src={`https://images.unsplash.com/${image}?auto=format&fit=crop&w=96&q=80`}
-                  alt=""
-                  className="h-10 w-10 rounded-full object-cover"
-                />
+                <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-emerald-50 text-primary">
+                  {createElement(icon, { 'aria-hidden': true, size: 18 })}
+                </span>
                 <div>
-                  <h3 className="text-sm font-semibold text-gray-900">{name}</h3>
-                  <p className="text-xs text-gray-600">{role}</p>
+                  <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
+                  <p className="text-xs text-gray-600">{description}</p>
                 </div>
-                <ArrowRight className="ml-auto text-primary" size={16} />
               </Card>
             ))}
           </div>
@@ -324,8 +322,8 @@ export function HomePage() {
             Le bon échange peut tout débloquer.
           </h3>
           <p className="mt-3 text-sm leading-relaxed text-gray-600">
-            Trouvez un regard extérieur, partagez votre expérience et construisez des relations
-            professionnelles utiles et durables.
+            Notez qui peut vous aider, sur quoi, et où en est chaque piste : plus rien ne se perd
+            entre deux rendez-vous.
           </p>
           <div className="mt-5 flex flex-wrap gap-2 text-xs text-gray-700">
             <span className="rounded-full bg-emerald-50 px-3 py-1.5">Mentorat</span>
@@ -340,12 +338,12 @@ export function HomePage() {
         <p className="mx-auto mt-2 max-w-lg text-sm text-white/75">
           Faites le premier pas et donnez à vos ambitions un plan pour avancer.
         </p>
-        <a
-          href="#fonctionnalites"
+        <Link
+          to="/register"
           className="mt-5 inline-flex items-center gap-2 rounded-md bg-accent px-5 py-2.5 text-sm font-semibold text-dark transition-colors hover:bg-accent-hover"
         >
           C’est parti <ArrowRight size={15} />
-        </a>
+        </Link>
       </section>
 
       <footer className="mx-auto flex max-w-7xl flex-col gap-2 px-6 py-5 text-xs text-gray-500 sm:flex-row sm:items-center sm:justify-between">

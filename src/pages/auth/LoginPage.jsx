@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, LockKeyhole, Mail, Sparkles } from 'lucide-react';
+import { ArrowRight, LockKeyhole, Mail } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { getApiErrorMessage } from '../../services/api.js';
@@ -37,16 +37,16 @@ export default function LoginPage() {
     <div className="flex min-h-screen flex-col bg-bg-light font-sans text-dark">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
         <div className="flex items-center gap-3 sm:gap-5">
-          <a aria-label="Nexus Hub, accueil" className="flex items-center gap-2" href="/">
+          <Link aria-label="Nexus Hub, accueil" className="flex items-center gap-2" to="/">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-dark text-sm font-bold text-white">
               N
             </span>
             <span className="text-sm font-semibold">Nexus Hub</span>
-          </a>
+          </Link>
         </div>
 
         <p className="text-xs text-gray-600">
-          Pas encore de compte?{' '}
+          Pas encore de compte ?{' '}
           <Link className="font-semibold text-accent-hover hover:underline" to="/register">
             Créer un compte
           </Link>
@@ -56,12 +56,7 @@ export default function LoginPage() {
       <main className="flex flex-1 items-center justify-center px-4 py-8">
         <section className="w-full max-w-[388px] rounded-xl border border-bg-light bg-white p-6 shadow-[0_8px_20px_rgba(37,37,25,0.08)] sm:p-8">
           <div className="mb-5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-[10px] font-semibold text-success-hover">
-              <Sparkles aria-hidden="true" size={12} />
-              Maquette
-            </span>
-
-            <h1 className="mt-4 text-2xl font-bold leading-tight">Bon retour.</h1>
+            <h1 className="text-2xl font-bold leading-tight">Bon retour.</h1>
 
             <p className="mt-1.5 text-xs leading-relaxed text-gray-500">
               Connectez-vous pour retrouver votre cap, vos tâches et votre budget.
@@ -119,7 +114,7 @@ export default function LoginPage() {
               </span>
             </label>
 
-            <div className="flex items-center justify-between gap-3 pt-0.5 text-[10px]">
+            <div className="pt-0.5 text-xs">
               <label className="flex items-center gap-2 text-gray-600">
                 <input
                   checked={rememberMe}
@@ -129,10 +124,6 @@ export default function LoginPage() {
                 />
                 Se souvenir de moi
               </label>
-
-              <Link className="text-gray-500 hover:text-primary" to="/forgot-password">
-                Mot de passe oublié ?
-              </Link>
             </div>
 
             {error && (
