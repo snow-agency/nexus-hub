@@ -53,6 +53,9 @@ model Project {
   budgetTotal Decimal       @map("budget_total") @db.Decimal(12, 2)
   objective   String?
 
+  // Dernière tentative de génération automatique de propositions (limite le coût de l'IA)
+  lastAutoProposalsAt DateTime? @map("last_auto_proposals_at")
+
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
 
