@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_AMOUNT, MAX_AMOUNT_MESSAGE } from '../../shared/money.js';
 
 export const TRANSACTION_CATEGORIES = [
   'MARKETING',
@@ -16,7 +17,10 @@ export const createTransactionSchema = z.object({
   type: z.enum(['DEPENSE', 'REVENU'], {
     message: 'Le type doit être DEPENSE ou REVENU.',
   }),
-  amount: z.number().positive('Le montant doit être un nombre positif.'),
+  amount: z
+    .number()
+    .positive('Le montant doit être un nombre positif.')
+    .max(MAX_AMOUNT, MAX_AMOUNT_MESSAGE),
   category: z
     .enum(TRANSACTION_CATEGORIES, {
       message: `La catégorie doit être l'une de : ${TRANSACTION_CATEGORIES.join(', ')}.`,

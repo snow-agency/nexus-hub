@@ -211,6 +211,32 @@ describe('routes API', () => {
       expect(response.status).toBe(500);
       expect(response.body).toEqual({ error: 'Une erreur interne est survenue.' });
     });
+
+    it('répond 400 à un JSON invalide', async () => {
+      const response = await request
+        .post('/auth/login')
+        .set('Content-Type', 'application/json')
+        .send('{"email":');
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({ error: 'La requête est mal formée.' });
+    });
+
+    it('répond 413 à un corps trop volumineux', async () => {
+      const response = await request.post('/auth/login').send({ email: 'a'.repeat(200_000) });
+
+      expect(response.status).toBe(413);
+    });
+
+    it('refuse un montant que la base ne peut pas stocker', async () => {
+      const response = await request
+        .post('/finance')
+        .set('Authorization', authHeader())
+        .send({ projectId, type: 'DEPENSE', amount: 1e10, date: '2026-12-01T00:00:00.000Z' });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({ error: 'Le montant est trop élevé.' });
+    });
   });
 
   describe('GET /projects/:id', () => {
