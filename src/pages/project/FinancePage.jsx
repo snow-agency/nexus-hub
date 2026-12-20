@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Card } from '../../components/ui/Card';
 import { AppSidebar } from '../../components/layout/AppSidebar.jsx';
+import { AppHeader } from '../../components/layout/AppHeader.jsx';
 import { useProject } from '../../context/ProjectContext.jsx';
 import { api, getApiErrorMessage } from '../../services/api.js';
 import { Plus, X } from 'lucide-react';
@@ -143,15 +144,10 @@ export function FinancePage() {
   return (
     <div className="min-h-screen bg-bg-light flex text-gray-900 font-sans p-4 md:p-6">
       <div className="max-w-[1440px] mx-auto w-full flex gap-6">
-        <AppSidebar activePage="finance" />
+        <AppSidebar />
 
         <main className="flex-1 space-y-6 overflow-y-auto">
-          <header className="flex items-center justify-end gap-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 border border-gray-200/80 text-xs text-gray-600 font-medium">
-              <span className="w-2 h-2 rounded-full bg-success"></span>
-              Connecté
-            </div>
-          </header>
+          <AppHeader />
 
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
             <div className="space-y-1 max-w-2xl">

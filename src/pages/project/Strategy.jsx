@@ -147,7 +147,7 @@ export default function StrategyPage() {
   return (
     <div className="min-h-screen bg-bg-light flex text-gray-900 font-sans p-4 md:p-6">
       <div className="max-w-[1440px] mx-auto w-full flex gap-6">
-        <AppSidebar activePage="strategy" />
+        <AppSidebar />
 
         <main className="flex-1 min-w-0 space-y-6">
           <AppHeader />
