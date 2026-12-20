@@ -9,17 +9,24 @@ Impact : Permet d'éviter un dépassement complet.`;
 
     const result = parseNextAction(text);
 
-    expect(result.title).toBe('Réduire les dépenses');
-    expect(result.reason).toBe('Le budget est presque épuisé.');
-    expect(result.impact).toBe("Permet d'éviter un dépassement complet.");
+    expect(result?.title).toBe('Réduire les dépenses');
+    expect(result?.reason).toBe('Le budget est presque épuisé.');
+    expect(result?.impact).toBe("Permet d'éviter un dépassement complet.");
   });
 
-  it("utilise des valeurs par défaut si le format n'est pas respecté", () => {
-    const result = parseNextAction('Réponse mal formée sans les bons mots-clés.');
+  it.each(['Réponse mal formée sans les bons mots-clés.', 'Titre : Réduire les dépenses', ''])(
+    'refuse une réponse incomplète : « %s »',
+    (text) => {
+      expect(parseNextAction(text)).toBeNull();
+    },
+  );
 
-    expect(result.title).toBe('Vérifier la situation du projet');
-    expect(result.reason).toBe('Un signal a été détecté sur ce projet.');
-    expect(result.impact).toBe('Permet de garder le projet sur la bonne voie.');
+  it('accepte une réponse sans impact', () => {
+    expect(parseNextAction('Titre : Trier les factures\nRaison : Le budget est serré.')).toEqual({
+      title: 'Trier les factures',
+      reason: 'Le budget est serré.',
+      impact: null,
+    });
   });
 
   it("fonctionne même si les lignes ne sont pas dans l'ordre habituel", () => {
@@ -29,8 +36,8 @@ Raison : Le positionnement n'est pas confirmé.`;
 
     const result = parseNextAction(text);
 
-    expect(result.title).toBe("Valider l'étude de marché");
-    expect(result.reason).toBe("Le positionnement n'est pas confirmé.");
-    expect(result.impact).toBe('Débloque la suite.');
+    expect(result?.title).toBe("Valider l'étude de marché");
+    expect(result?.reason).toBe("Le positionnement n'est pas confirmé.");
+    expect(result?.impact).toBe('Débloque la suite.');
   });
 });

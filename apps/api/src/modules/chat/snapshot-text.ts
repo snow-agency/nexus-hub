@@ -81,7 +81,10 @@ export function snapshotToText(s: ProjectSnapshot, now = new Date()): string {
   }
 
   if (s.bmc.length > 0) {
-    lines.push(`Business Model Canvas renseigné : ${s.bmc.map((b) => b.block).join(', ')}`);
+    lines.push('Business Model Canvas :');
+    for (const { block, content } of s.bmc) {
+      lines.push(`- ${block} : ${content.replace(/\s+/g, ' ')}`);
+    }
   }
 
   if (s.team.length > 0) {

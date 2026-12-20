@@ -38,7 +38,9 @@ export async function generateNextAction(req: AuthRequest, res: Response) {
   const prompt = buildPrompt(project, signal);
   const rawResponse = await askClaude(prompt);
 
-  if (rawResponse === null) {
+  const parsed = rawResponse === null ? null : parseNextAction(rawResponse);
+
+  if (parsed === null) {
     if (proposed) {
       return res.json({
         nextAction: proposed,
@@ -50,8 +52,6 @@ export async function generateNextAction(req: AuthRequest, res: Response) {
       error: "L'IA est indisponible, réessaie dans un instant.",
     });
   }
-
-  const parsed = parseNextAction(rawResponse);
 
   if (proposed) {
     const updated = await prisma.nextAction.update({

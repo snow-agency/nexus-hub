@@ -1,17 +1,17 @@
 export interface ParsedNextAction {
   title: string;
   reason: string;
-  impact: string;
+  impact: string | null;
 }
 
-export function parseNextAction(text: string): ParsedNextAction {
-  const titleMatch = text.match(/Titre\s*:\s*(.+)/i);
-  const reasonMatch = text.match(/Raison\s*:\s*(.+)/i);
-  const impactMatch = text.match(/Impact\s*:\s*(.+)/i);
+/** Renvoie `null` si l'IA n'a pas respecté le format : mieux vaut garder le texte existant. */
+export function parseNextAction(text: string): ParsedNextAction | null {
+  const field = (name: string) => text.match(new RegExp(`${name}\\s*:\\s*(.+)`, 'i'))?.[1].trim();
 
-  return {
-    title: titleMatch?.[1]?.trim() ?? 'Vérifier la situation du projet',
-    reason: reasonMatch?.[1]?.trim() ?? 'Un signal a été détecté sur ce projet.',
-    impact: impactMatch?.[1]?.trim() ?? 'Permet de garder le projet sur la bonne voie.',
-  };
+  const title = field('Titre');
+  const reason = field('Raison');
+
+  if (!title || !reason) return null;
+
+  return { title, reason, impact: field('Impact') ?? null };
 }
